@@ -8,7 +8,7 @@ export function RecentActivity({ attempts }: { attempts: RecentAttempt[] }) {
     return (
       <EmptyState
         title="No attempts yet"
-        body="Open a challenge and run your first solution."
+        body="Open a question and run your first solution."
       />
     );
   }
@@ -19,9 +19,15 @@ export function RecentActivity({ attempts }: { attempts: RecentAttempt[] }) {
       </h2>
       <ul className="mt-3 space-y-2 text-sm">
         {attempts.map((attempt) => (
-          <li key={attempt.id} className="flex items-center justify-between gap-3">
-            <Link to={`/problems/${attempt.problem_slug}`} className="hover:text-gold">
-              {attempt.problem_title}
+          <li
+            key={attempt.id}
+            className="flex items-center justify-between gap-3"
+          >
+            <Link
+              to={`/questions/${attempt.question_slug}`}
+              className="hover:text-gold"
+            >
+              {attempt.question_title}
             </Link>
             <span className="text-muted">
               {attempt.status} · {attempt.passed}/{attempt.total}

@@ -5,10 +5,9 @@ import remarkGfm from "remark-gfm";
 
 import type { RunResponse } from "../api/types";
 import {
-  useAddMistake,
-  useConfig,
   useInterviewSession,
-  useRunProblem,
+  useMeta,
+  useRunQuestion,
 } from "../hooks/queries";
 import { useDeviceLayout } from "../hooks/useDeviceLayout";
 import { useInterviewStream } from "../hooks/useInterviewStream";
@@ -38,7 +37,7 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
   const query = useInterviewSession(sessionId);
   const stream = useInterviewStream(sessionId);
   const queryClient = useQueryClient();
-  const config = useConfig();
+  const meta = useMeta();
   const layout = useDeviceLayout();
   const isCompact = layout === "phone" || layout === "tablet-portrait";
   const [code, setCode] = useState("");
@@ -50,9 +49,8 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
   const [tab, setTab] = useState<InterviewTab>("problem");
   const [editorFocused, setEditorFocused] = useState(false);
   const session = query.data;
-  const slug = session?.problem.slug ?? "";
-  const runProblem = useRunProblem(slug);
-  const addMistake = useAddMistake(slug);
+  const slug = session?.question.slug ?? "";
+  const runQuestion = useRunQuestion(slug);
   const storageKey = `interview:${sessionId}:code`;
 
   useEffect(() => {
@@ -66,6 +64,7 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
     }
     stream.setMessages(session.messages);
     stream.setReport(session.report ?? "");
+    stream.setVerdict(session.verdict);
     setTab("problem");
     setEditorFocused(false);
     let saved = "";
@@ -74,9 +73,9 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
     } catch {
       saved = "";
     }
-    setCode(saved || session.problem.starter_code);
+    setCode(saved || session.question.starter_code || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.id]);
+  }, [session?.session_id]);
 
   useEffect(() => {
     if (!session) {
@@ -102,14 +101,16 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
   const expired = remaining === 0;
   const finished = session.status === "finished" || finishedNow;
   const locked = expired || finished;
-  const chatEnabled = config.data?.tutor_enabled ?? false;
+  const chatEnabled = meta.data?.tutor_enabled ?? false;
   const report = stream.report || session.report || "";
+  const verdict = stream.verdict || session.verdict;
+  const language = session.question.engine === "sql" ? "sql" : "python";
 
   const execute = async (mode: "run" | "submit") => {
     if (expired || finished) {
       return;
     }
-    const response = await runProblem.mutateAsync({ code, mode });
+    const response = await runQuestion.mutateAsync({ code, mode });
     setResult(response);
   };
 
@@ -128,7 +129,6 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
     void queryClient.invalidateQueries({
       queryKey: ["interview-session", sessionId],
     });
-    void queryClient.invalidateQueries({ queryKey: ["interview-sessions"] });
   };
 
   const resultsNode = result ? (
@@ -138,9 +138,7 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
       summary={result.summary}
       mistakeType={result.mistake_type}
       error={result.error}
-      onClassify={(type) =>
-        addMistake.mutate({ attemptId: result.attempt_id, type })
-      }
+      renderTables={language === "sql"}
     />
   ) : null;
   const resultsKey = result ? result.attempt_id : null;
@@ -148,9 +146,9 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold">{session.problem.title}</h1>
+        <h1 className="text-xl font-semibold">{session.question.title}</h1>
         <p className="text-sm text-muted">
-          {session.difficulty.replace("_", " ")} interview
+          {session.track} · {session.difficulty} interview
         </p>
       </div>
       <div className="text-right">
@@ -171,13 +169,11 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
 
   const problemStatement = (
     <ProblemStatement
-      statement={session.problem.statement}
-      examples={session.problem.examples}
+      statement={session.question.statement}
       meta={{
-        title: session.problem.title,
-        difficulty: session.problem.difficulty,
-        estimated_minutes: session.problem.estimated_minutes,
-        function_name: session.problem.function_name,
+        title: session.question.title,
+        difficulty: session.question.difficulty,
+        engine: session.question.engine,
       }}
     />
   );
@@ -187,20 +183,21 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
       value={code}
       onChange={setCode}
       disabled={locked}
-      title={session.problem.title}
+      title={session.question.title}
       focused={editorFocused}
       onFocusedChange={setEditorFocused}
       onRun={() => void execute("run")}
       onSubmit={() => void execute("submit")}
-      pending={runProblem.isPending}
+      pending={runQuestion.isPending}
       results={resultsNode}
       resultsKey={resultsKey}
+      language={language}
     />
   );
 
   const runControls = (
     <RunControls
-      pending={runProblem.isPending}
+      pending={runQuestion.isPending}
       onRun={() => void execute("run")}
       onSubmit={() => void execute("submit")}
       disabled={locked}
@@ -295,7 +292,9 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
     </button>
   );
 
-  const reportNode = report ? <InterviewReport report={report} /> : null;
+  const reportNode = report ? (
+    <InterviewReport report={report} verdict={verdict} />
+  ) : null;
 
   if (isCompact) {
     return (
@@ -325,9 +324,7 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
           ) : result ? (
             resultsNode
           ) : (
-            <p className="text-sm text-muted">
-              Run the code to see results.
-            </p>
+            <p className="text-sm text-muted">Run the code to see results.</p>
           )}
         </div>
       </div>

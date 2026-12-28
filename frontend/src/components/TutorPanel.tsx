@@ -7,24 +7,24 @@ import { useTutorStream } from "../hooks/useTutorStream";
 
 const QUICK_PROMPTS = [
   "Help me understand this problem.",
-  "Why does this pattern fit?",
+  "Why does this approach fit?",
   "Review my approach.",
 ];
 
 interface TutorPanelProps {
-  problemSlug: string;
+  questionSlug: string;
   code: string;
   enabled: boolean;
   debrief?: { attemptId: number; nonce: number } | null;
 }
 
 export function TutorPanel({
-  problemSlug,
+  questionSlug,
   code,
   enabled,
   debrief,
 }: TutorPanelProps) {
-  const { messages, send, clear, streaming, error } = useTutorStream(problemSlug);
+  const { messages, send, clear, streaming, error } = useTutorStream(questionSlug);
   const [draft, setDraft] = useState("");
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function TutorPanel({
           Mentor
         </h2>
         <p className="mt-2 text-sm text-muted">
-          Mentor is not configured. Set OPENCODE_API_KEY or DSA_OPENAI_API_KEY
+          Mentor is not configured. Set OPENCODE_API_KEY or DE_OPENAI_API_KEY
           to enable coaching.
         </p>
       </section>
@@ -92,7 +92,7 @@ export function TutorPanel({
         )}
       </div>
       <p className="text-xs text-muted">
-        Chat sends the problem, revealed hints, technique notes, your code, and
+        Chat sends the question, revealed hints, approach notes, your code, and
         recent messages to the configured provider.
       </p>
       {error ? <p className="text-sm text-rose">{error}</p> : null}

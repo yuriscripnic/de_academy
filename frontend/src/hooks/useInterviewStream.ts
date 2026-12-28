@@ -7,6 +7,7 @@ import { streamSse } from "../lib/sse";
 export function useInterviewStream(sessionId: number | null) {
   const [messages, setMessages] = useState<InterviewMessage[]>([]);
   const [report, setReport] = useState("");
+  const [verdict, setVerdict] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +85,7 @@ export function useInterviewStream(sessionId: number | null) {
         { code },
       );
       setReport(result.report);
+      setVerdict(result.verdict);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Interview failed.");
     } finally {
@@ -96,6 +98,8 @@ export function useInterviewStream(sessionId: number | null) {
     setMessages,
     report,
     setReport,
+    verdict,
+    setVerdict,
     send,
     finish,
     streaming,

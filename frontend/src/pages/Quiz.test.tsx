@@ -1,0 +1,112 @@
+import { fireEvent, screen, within } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import { afterEach, expect, test, vi } from "vitest";
+
+import * as api from "../api/client";
+import { renderWithQuery } from "../test/utils";
+import { Quiz } from "./Quiz";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const BANK = {
+  slug: "demo-bank",
+  title: "Demo Bank",
+  track: "python",
+  description: "Demo questions.",
+  items: [
+    {
+      id: "q1",
+      prompt: "Which is true?",
+      options: [
+        { text: "Alpha", correct: true },
+        { text: "Beta", correct: false },
+      ],
+      explanation: "Alpha is right.",
+      multi: false,
+      community_recall: true,
+      source: {
+        name: "databricks-certification-practice",
+        ref: "file:1",
+        url: "https://example.com/ref",
+        attribution: "Community-recalled practice question.",
+      },
+    },
+    {
+      id: "q2",
+      prompt: "Select both.",
+      options: [
+        { text: "Gamma", correct: true },
+        { text: "Delta", correct: false },
+        { text: "Epsilon", correct: true },
+      ],
+      explanation: "Gamma and Epsilon.",
+      multi: true,
+      community_recall: false,
+      source: null,
+    },
+  ],
+};
+
+function mockApi() {
+  vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/quizzes") {
+      return [
+        {
+          slug: "demo-bank",
+          title: "Demo Bank",
+          track: "python",
+          description: "Demo questions.",
+          item_count: 2,
+        },
+      ];
+    }
+    if (path === "/api/quizzes/demo-bank") return BANK;
+    throw new Error(`unexpected path ${path}`);
+  });
+}
+
+function renderQuiz(path: string) {
+  return renderWithQuery(
+    <Routes>
+      <Route path="/quiz" element={<Quiz />} />
+      <Route path="/quiz/:bank" element={<Quiz />} />
+    </Routes>,
+    path,
+  );
+}
+
+test("lists quiz banks with links", async () => {
+  mockApi();
+  renderQuiz("/quiz");
+  expect(await screen.findByText("Demo Bank")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Demo Bank/ })).toHaveAttribute(
+    "href",
+    "/quiz/demo-bank",
+  );
+});
+
+test("single answer shows explanation and highlights; multi requires check answer", async () => {
+  mockApi();
+  renderQuiz("/quiz/demo-bank");
+  const q1 = await screen.findByTestId("quiz-item-q1");
+  expect(within(q1).getByText("Community recall")).toBeInTheDocument();
+  expect(within(q1).getByRole("link", { name: /source/i })).toHaveAttribute(
+    "href",
+    "https://example.com/ref",
+  );
+  fireEvent.click(within(q1).getByRole("button", { name: /Beta/ }));
+  expect(within(q1).getByText("Alpha is right.")).toBeInTheDocument();
+  expect(within(q1).getAllByText(/Incorrect/).length).toBeGreaterThan(0);
+  expect(within(q1).getAllByText(/^Correct$/).length).toBeGreaterThan(0);
+
+  const q2 = screen.getByTestId("quiz-item-q2");
+  expect(within(q2).queryByText("Gamma and Epsilon.")).toBeNull();
+  fireEvent.click(within(q2).getByRole("checkbox", { name: /Gamma/ }));
+  fireEvent.click(within(q2).getByRole("checkbox", { name: /Epsilon/ }));
+  expect(within(q2).queryByText("Gamma and Epsilon.")).toBeNull();
+  fireEvent.click(within(q2).getByRole("button", { name: /check answer/i }));
+  expect(within(q2).getByText("Gamma and Epsilon.")).toBeInTheDocument();
+  expect(within(q2).getAllByText(/^Correct$/).length).toBeGreaterThan(0);
+});
