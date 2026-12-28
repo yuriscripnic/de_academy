@@ -185,6 +185,69 @@ def test_pyspark_seed_questions():
     assert len(coding) == 49
 
 
+CONCEPTUAL_SLUGS = {
+    "mutable-default-arguments",
+    "shallow-vs-deep-copy",
+    "identity-vs-equality-hashable",
+    "late-binding-closures",
+    "gil-threading-multiprocessing-asyncio",
+    "unpickling-vs-json",
+    "iterable-vs-iterator",
+    "generators-lazy-pipelines",
+    "decorators",
+    "context-managers",
+    "args-kwargs",
+    "eafp-vs-lbyl",
+    "functools-essentials",
+    "itertools-streaming",
+    "collections-essentials",
+    "slots",
+    "descriptors-property",
+    "mro-multiple-inheritance",
+    "memory-management-gc",
+    "type-hints-protocol",
+    "free-threaded-cpython",
+    "asyncio-deep-dive",
+    "dataclasses-vs-pydantic",
+    "modern-syntax",
+    "production-error-handling",
+    "profiling-leak-hunting",
+    "dunder-mechanics",
+    "pandas-judgment-calls",
+    "delivery-semantics-idempotency",
+    "sql-table-name-regex",
+}
+
+
+def test_conceptual_question_bank():
+    bundle = load_content(CONTENT)
+    conceptual = [
+        question
+        for question in bundle.questions.values()
+        if question.meta.type == "conceptual"
+    ]
+    assert len(conceptual) == 30
+    assert {question.meta.slug for question in conceptual} == CONCEPTUAL_SLUGS
+    for question in conceptual:
+        assert question.meta.track == "python", question.meta.slug
+        assert question.answer and question.answer.strip(), question.meta.slug
+        assert question.statement and question.statement.strip(), question.meta.slug
+        assert not question.hints, question.meta.slug
+        assert question.starter_code is None and question.reference_code is None
+        assert question.meta.engine is None, question.meta.slug
+    python_questions = [
+        question
+        for question in bundle.questions.values()
+        if question.meta.track == "python"
+    ]
+    assert len(python_questions) == 67
+    assert len(bundle.questions) == 79
+    python_track = bundle.tracks["python"]
+    assert "python-semantics" in {topic.slug for topic in python_track.topics}
+    assert bundle.questions["delivery-semantics-idempotency"].meta.topic == "pipelines-and-design"
+    assert bundle.questions["sql-table-name-regex"].meta.topic == "pipelines-and-design"
+
+
 def test_all_coding_questions_have_hints_cases_and_approach():
     bundle = load_content(CONTENT)
     coding = [

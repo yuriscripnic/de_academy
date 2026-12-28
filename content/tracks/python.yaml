@@ -23,6 +23,9 @@ topics:
   title: Pipelines & Design
   description: Retries, batching, pagination, delivery semantics, and pipeline design
     trade-offs.
+- slug: python-semantics
+  title: Python Semantics
+  description: Language mechanics and production judgment.
 notes:
 - Say the complexity and the important edge cases before writing code.
 - Prefer generators and single-pass algorithms for large inputs.
