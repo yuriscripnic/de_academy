@@ -8,14 +8,14 @@ import os
 import sys
 import time
 import traceback
-import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "results.jsonl")
 MAX_TRACEBACK_CHARS = 8000
 
 
-def format_traceback(exc):
+def format_traceback(exc, extra_files=()):
+    allowed = {"solution.py", *extra_files}
     try:
         te = traceback.TracebackException.from_exception(exc)
 
@@ -23,7 +23,7 @@ def format_traceback(exc):
             frames = [
                 frame
                 for frame in item.stack
-                if os.path.basename(frame.filename) == "solution.py"
+                if os.path.basename(frame.filename) in allowed
             ]
             item.stack = traceback.StackSummary.from_list(frames)
             if item.__cause__ is not None:
@@ -51,20 +51,12 @@ def emit(payload):
 
 
 def load_solution():
-    if "playground_support" not in sys.modules:
-        support = types.ModuleType("playground_support")
-
-        def emit_event(*args, **kwargs):
-            return None
-
-        support.emit_event = emit_event
-        sys.modules["playground_support"] = support
     path = os.path.join(HERE, "solution.py")
-    spec = importlib.util.spec_from_file_location("student_solution", path)
+    spec = importlib.util.spec_from_file_location("solution", path)
     if spec is None or spec.loader is None:
         raise RuntimeError("cannot load solution.py")
     module = importlib.util.module_from_spec(spec)
-    sys.modules["student_solution"] = module
+    sys.modules["solution"] = module
     spec.loader.exec_module(module)
     return module
 
@@ -97,30 +89,114 @@ def check(case, result, args):
     return True
 
 
+def run_call_case(case, function):
+    args = copy.deepcopy(case["args"])
+    started = time.perf_counter()
+    payload = {
+        "kind": "call",
+        "name": case["name"],
+        "visible": case["visible"],
+        "passed": False,
+    }
+    try:
+        result = function(*args)
+        payload["passed"] = check(case, result, args)
+        payload["actual"] = result
+        payload["expected"] = case["expected"]
+    except BaseException as exc:
+        payload["error_type"] = type(exc).__name__
+        payload["error_message"] = str(exc)[:2000]
+        payload["traceback"] = format_traceback(exc)
+        payload["expected"] = case["expected"]
+    payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
+    return payload
+
+
+def run_ops_case(module, case):
+    started = time.perf_counter()
+    payload = {
+        "kind": "ops",
+        "name": case["name"],
+        "visible": case["visible"],
+        "passed": False,
+    }
+    results = []
+    try:
+        ops = copy.deepcopy(case["ops"])
+        cls = getattr(module, case["class_name"])
+        instance = cls(*ops[0][1:])
+        results.append(None)
+        for op in ops[1:]:
+            method = getattr(instance, op[0])
+            results.append(method(*op[1:]))
+        payload["actual"] = results
+        payload["expected"] = case["expected"]
+        payload["passed"] = results == case["expected"]
+    except BaseException as exc:
+        payload["actual"] = results
+        payload["expected"] = case["expected"]
+        payload["error_type"] = type(exc).__name__
+        payload["error_message"] = str(exc)[:2000]
+        payload["traceback"] = format_traceback(exc)
+    payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
+    return payload
+
+
+def run_script_case(module, case):
+    started = time.perf_counter()
+    payload = {
+        "kind": "script",
+        "name": case["name"],
+        "visible": case["visible"],
+        "passed": False,
+    }
+    script_file = case["script_file"]
+    try:
+        with open(os.path.join(HERE, script_file), encoding="utf-8") as handle:
+            source = handle.read()
+        scope = {"solution": module, "__name__": "__main__"}
+        exec(compile(source, script_file, "exec"), scope)
+        payload["passed"] = True
+    except AssertionError as exc:
+        payload["error_message"] = str(exc)[:2000] or "AssertionError"
+        payload["traceback"] = format_traceback(exc, (script_file,))
+    except BaseException as exc:
+        payload["error_type"] = type(exc).__name__
+        payload["error_message"] = str(exc)[:2000]
+        payload["traceback"] = format_traceback(exc, (script_file,))
+    payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
+    return payload
+
+
 def main():
     with open(os.path.join(HERE, "cases.json"), encoding="utf-8") as handle:
         cases = json.load(handle)
     module = load_solution()
     function_name = next(
-        (case.get("function_name") for case in cases if case.get("function_name")),
+        (
+            case.get("function_name")
+            for case in cases
+            if case.get("kind") == "call" and case.get("function_name")
+        ),
         None,
     )
-    function = getattr(module, function_name) if function_name else getattr(module, discover(module))
+    function = None
+    if any(case.get("kind") == "call" for case in cases):
+        function = (
+            getattr(module, function_name)
+            if function_name
+            else getattr(module, discover(module))
+        )
     for case in cases:
-        args = copy.deepcopy(case["args"])
-        started = time.perf_counter()
-        payload = {"name": case["name"], "visible": case["visible"], "passed": False}
-        try:
-            result = function(*args)
-            payload["passed"] = check(case, result, args)
-            payload["actual"] = result
-            payload["expected"] = case["expected"]
-        except BaseException as exc:
-            payload["error_type"] = type(exc).__name__
-            payload["error_message"] = str(exc)[:2000]
-            payload["traceback"] = format_traceback(exc)
-            payload["expected"] = case["expected"]
-        payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
+        kind = case.get("kind", "call")
+        if kind == "call":
+            payload = run_call_case(case, function)
+        elif kind == "ops":
+            payload = run_ops_case(module, case)
+        elif kind == "script":
+            payload = run_script_case(module, case)
+        else:
+            raise RuntimeError(f"unknown case kind: {kind}")
         emit(payload)
 
 
