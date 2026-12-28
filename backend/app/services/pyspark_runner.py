@@ -45,7 +45,7 @@ def find_java_home() -> Path | None:
     backend = Path(__file__).resolve().parents[2]
     for base in (
         backend / ".tools",
-        backend.parent / "study_DE_interviews" / ".tools",
+        backend.parent.parent / "study_DE_interviews" / ".tools",
     ):
         for candidate in sorted(base.glob("jdk-*")):
             if (candidate / "bin" / "java").is_file():

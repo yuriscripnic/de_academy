@@ -1,3 +1,4 @@
+from app.services import pyspark_runner
 from app.services.pyspark_runner import PySparkRunner, SparkCaseSpec
 
 SALES_TABLE = {
@@ -98,3 +99,17 @@ async def test_missing_jre_is_actionable_error(monkeypatch):
     assert result.fatal is not None
     assert result.fatal["fatal"] == "JreNotFound"
     assert "make setup-jre" in result.fatal["message"]
+
+
+def test_find_java_home_falls_back_to_sibling_study_repo(tmp_path, monkeypatch):
+    monkeypatch.delenv("JAVA_HOME", raising=False)
+    fake_file = tmp_path / "de_academy" / "backend" / "app" / "services" / "pyspark_runner.py"
+    fake_file.parent.mkdir(parents=True)
+    fake_file.write_text("")
+    sibling_jdk = (
+        tmp_path / "study_DE_interviews" / ".tools" / "jdk-17-test"
+    )
+    (sibling_jdk / "bin").mkdir(parents=True)
+    (sibling_jdk / "bin" / "java").write_text("")
+    monkeypatch.setattr(pyspark_runner, "__file__", str(fake_file))
+    assert pyspark_runner.find_java_home() == sibling_jdk
