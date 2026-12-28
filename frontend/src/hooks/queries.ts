@@ -1,0 +1,207 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import * as api from "../api/client";
+import type {
+  Approach,
+  ConceptReveal,
+  ConceptReview,
+  Dashboard,
+  Hint,
+  InterviewReport,
+  InterviewSession,
+  InterviewStart,
+  Meta,
+  Profile,
+  QuestionDetail,
+  QuizBank,
+  QuizBankSummary,
+  RunResponse,
+  TrackDetail,
+  TrackSummary,
+} from "../api/types";
+
+export function useMeta() {
+  return useQuery({
+    queryKey: ["meta"],
+    queryFn: () => api.apiGet<Meta>("/api/meta"),
+  });
+}
+
+export function useProfile() {
+  return useQuery({
+    queryKey: ["profile"],
+    queryFn: () => api.apiGet<Profile>("/api/profile"),
+  });
+}
+
+export function useDashboard() {
+  return useQuery({
+    queryKey: ["dashboard"],
+    queryFn: () => api.apiGet<Dashboard>("/api/dashboard"),
+  });
+}
+
+export function useTracks() {
+  return useQuery({
+    queryKey: ["tracks"],
+    queryFn: () => api.apiGet<TrackSummary[]>("/api/tracks"),
+  });
+}
+
+export function useTrack(track: string) {
+  return useQuery({
+    queryKey: ["track", track],
+    queryFn: () => api.apiGet<TrackDetail>(`/api/tracks/${track}`),
+    enabled: Boolean(track),
+  });
+}
+
+export function useQuestion(slug: string) {
+  return useQuery({
+    queryKey: ["question", slug],
+    queryFn: () => api.apiGet<QuestionDetail>(`/api/questions/${slug}`),
+    enabled: Boolean(slug),
+  });
+}
+
+export function useRunQuestion(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, mode }: { code: string; mode: "run" | "submit" }) =>
+      api.apiPost<RunResponse>(`/api/questions/${slug}/run`, { code, mode }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["question", slug] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["tracks"] });
+    },
+  });
+}
+
+export function useRevealHint(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (level: number) =>
+      api.apiPost<Hint>(`/api/questions/${slug}/hints/${level}`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["question", slug] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+}
+
+export function useClassifyMistake(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      attemptId,
+      type,
+      note,
+    }: {
+      attemptId: number;
+      type: string;
+      note?: string;
+    }) =>
+      api.apiPost(`/api/questions/${slug}/mistakes`, {
+        attempt_id: attemptId,
+        type,
+        note,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["question", slug] });
+    },
+  });
+}
+
+export function useApproach(slug: string, enabled = true) {
+  return useQuery({
+    queryKey: ["approach", slug],
+    queryFn: () => api.apiGet<Approach>(`/api/questions/${slug}/approach`),
+    enabled: Boolean(slug) && enabled,
+  });
+}
+
+export function useRevealConcept(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.apiPost<ConceptReveal>(`/api/questions/${slug}/concept/reveal`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["question", slug] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+}
+
+export function useRateConcept(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (rating: "got-it" | "needs-review") =>
+      api.apiPost<ConceptReview>(`/api/questions/${slug}/concept/rate`, {
+        rating,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["question", slug] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+}
+
+export function useQuizBanks() {
+  return useQuery({
+    queryKey: ["quiz-banks"],
+    queryFn: () => api.apiGet<QuizBankSummary[]>("/api/quizzes"),
+  });
+}
+
+export function useQuizBank(slug: string) {
+  return useQuery({
+    queryKey: ["quiz-bank", slug],
+    queryFn: () => api.apiGet<QuizBank>(`/api/quizzes/${slug}`),
+    enabled: Boolean(slug),
+  });
+}
+
+export interface InterviewStartRequest {
+  track?: string;
+  difficulty?: string;
+  time_limit_s?: number;
+}
+
+export function useStartInterview() {
+  return useMutation({
+    mutationFn: (request: InterviewStartRequest) =>
+      api.apiPost<InterviewStart>("/api/interview/sessions", request),
+  });
+}
+
+export function useInterviewSession(id: number | null) {
+  return useQuery({
+    queryKey: ["interview-session", id],
+    queryFn: () => api.apiGet<InterviewSession>(`/api/interview/sessions/${id}`),
+    enabled: id !== null,
+  });
+}
+
+export function useFinishInterview(sessionId: number | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) =>
+      api.apiPost<InterviewReport>(
+        `/api/interview/sessions/${sessionId}/finish`,
+        { code },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["interview-session", sessionId],
+      });
+    },
+  });
+}

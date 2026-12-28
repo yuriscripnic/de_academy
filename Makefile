@@ -1,4 +1,4 @@
-.PHONY: install setup-jre dev-backend test check
+.PHONY: install setup-jre dev-backend dev-frontend test build check
 
 setup-jre:
 	@mkdir -p backend/.tools
@@ -17,14 +17,25 @@ setup-jre:
 
 install:
 	cd backend && uv sync
+	cd frontend && npm install
 
 dev-backend:
 	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8010 --host 127.0.0.1
 
+dev-frontend:
+	cd frontend && npm run dev
+
 test:
 	cd backend && .venv/bin/pytest -q
+	cd frontend && npm run test
+
+build:
+	cd frontend && npm run build
 
 check:
 	cd backend && .venv/bin/ruff check .
 	cd backend && .venv/bin/mypy app
 	cd backend && .venv/bin/pytest -q
+	cd frontend && npm run lint
+	cd frontend && npm run typecheck
+	cd frontend && npm run test
