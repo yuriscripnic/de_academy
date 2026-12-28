@@ -1,4 +1,19 @@
-.PHONY: install dev-backend test check
+.PHONY: install setup-jre dev-backend test check
+
+setup-jre:
+	@mkdir -p backend/.tools
+	@if ls backend/.tools/jdk-*/bin/java >/dev/null 2>&1; then \
+	  echo "JRE already present in backend/.tools"; \
+	elif ls ../study_DE_interviews/.tools/jdk-*/bin/java >/dev/null 2>&1; then \
+	  cp -a ../study_DE_interviews/.tools/jdk-* backend/.tools/; \
+	  echo "Copied local JRE into backend/.tools"; \
+	else \
+	  tmp=$$(mktemp -d); \
+	  curl -fsSL "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jre/hotspot/normal/eclipse" -o $$tmp/jre.tar.gz; \
+	  tar -xzf $$tmp/jre.tar.gz -C backend/.tools; \
+	  rm -rf $$tmp; \
+	  echo "Downloaded JRE into backend/.tools"; \
+	fi
 
 install:
 	cd backend && uv sync
