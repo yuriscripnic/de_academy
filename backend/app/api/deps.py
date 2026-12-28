@@ -1,9 +1,10 @@
 """FastAPI dependencies reading app state."""
 
-from fastapi import Request
+from fastapi import Depends, Request
 
 from app.config import Settings
 from app.content.registry import ContentRegistry
+from app.services.interview import InterviewService
 from app.services.progress import ProgressService
 from app.services.tutor_providers import TutorProvider
 
@@ -22,3 +23,17 @@ def get_progress_service(request: Request) -> ProgressService:
 
 def get_tutor_provider(request: Request) -> TutorProvider:
     return request.app.state.tutor_provider
+
+
+def get_interview_service(
+    request: Request,
+    settings: Settings = Depends(get_settings),
+    provider: TutorProvider = Depends(get_tutor_provider),
+) -> InterviewService:
+    return InterviewService(
+        request.app.state.content,
+        request.app.state.progress,
+        provider,
+        request.app.state.timezone,
+        max_context_tokens=settings.tutor_max_context_tokens,
+    )

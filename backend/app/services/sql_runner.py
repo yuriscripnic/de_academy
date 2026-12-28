@@ -10,7 +10,6 @@ from typing import Any
 
 from app.services.runner import (
     MAX_CODE_BYTES,
-    CaseResult,
     LimitSpec,
     RunResult,
     case_status,

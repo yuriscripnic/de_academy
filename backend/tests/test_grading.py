@@ -12,8 +12,8 @@ from app.content.schema import (
     SparkValueArg,
     SqlTestCase,
     SqlTests,
-    TestCase as ContentTestCase,
 )
+from app.content.schema import TestCase as ContentTestCase
 from app.services.grading import (
     python_specs,
     redact_for_client,
@@ -23,9 +23,15 @@ from app.services.grading import (
     sql_specs,
 )
 from app.services.pyspark_runner import PySparkRunner
-from app.services.runner import CaseResult, CaseSpec, OperationCaseSpec, RunResult, ScriptCaseSpec
+from app.services.runner import (
+    CaseResult,
+    CaseSpec,
+    OperationCaseSpec,
+    PythonRunner,
+    RunResult,
+    ScriptCaseSpec,
+)
 from app.services.sql_runner import SqlRunner
-from app.services.runner import PythonRunner
 
 
 def _meta(engine: str, **extra) -> QuestionMeta:

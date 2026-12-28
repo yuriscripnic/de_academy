@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 from asgi_lifespan import LifespanManager
+from content_fixtures import write_fixture_content
 from httpx import ASGITransport, AsyncClient
 
 from app.config import Settings
 from app.main import create_app
-from content_fixtures import write_fixture_content
 
 ROOT = Path(__file__).resolve().parents[2]
 real_content_dir = ROOT / "content"

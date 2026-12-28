@@ -17,11 +17,9 @@ from app.content.schema import (
     Question,
     QuestionMeta,
     QuizBank,
-    QuizItem,
     SparkTests,
     SqlTests,
     TestCase,
-    TopicSpec,
     TrackContent,
 )
 

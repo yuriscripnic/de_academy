@@ -6,13 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import get_progress_service, get_settings
 from app.config import Settings
-from app.content.registry import ContentRegistry
 from app.content.schema import Question
 from app.schemas.common import SourceRefOut
 from app.schemas.profile import ProfileOut
 from app.schemas.run import (
     ApproachOut,
-    CaseOut,
     ConceptRateRequest,
     ConceptRevealOut,
     ConceptReviewOut,
@@ -22,7 +20,6 @@ from app.schemas.run import (
     ParameterOut,
     ProgressOut,
     QuestionDetailOut,
-    RunErrorOut,
     RunRequest,
     RunResponse,
     RunSummaryOut,
