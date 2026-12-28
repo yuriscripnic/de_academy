@@ -1,4 +1,4 @@
-.PHONY: install setup-jre dev-backend dev-frontend test validate-content build check
+.PHONY: install setup-jre convert-quizzes dev-backend dev-frontend test validate-content build check
 
 setup-jre:
 	@mkdir -p backend/.tools
@@ -31,6 +31,9 @@ test:
 
 validate-content:
 	cd backend && .venv/bin/python -m app.content.validate
+
+convert-quizzes:
+	cd backend && .venv/bin/python ../scripts/convert_databricks_quizzes.py
 
 build:
 	cd frontend && npm run build

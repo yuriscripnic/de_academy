@@ -248,6 +248,27 @@ def test_conceptual_question_bank():
     assert bundle.questions["sql-table-name-regex"].meta.topic == "pipelines-and-design"
 
 
+def test_databricks_quiz_banks():
+    bundle = load_content(CONTENT)
+    associate = bundle.quizzes["databricks-associate"]
+    professional = bundle.quizzes["databricks-professional"]
+    assert associate.track == "concepts"
+    assert professional.track == "concepts"
+    assert len(associate.items) >= 200
+    assert len(professional.items) >= 260
+    for bank in (associate, professional):
+        assert all(item.community_recall for item in bank.items)
+        assert all(item.source is not None for item in bank.items)
+        for item in bank.items:
+            assert item.source.attribution and "not official" in item.source.attribution.lower()
+            assert "referralCode" not in item.prompt
+            assert "Study materials from our exam preparation course" not in item.explanation
+            assert "udemy.com" not in item.explanation.lower()
+    ids = [item.id for item in associate.items]
+    assert len(ids) == len(set(ids))
+    assert ids[0].startswith("assoc-")
+
+
 def test_all_coding_questions_have_hints_cases_and_approach():
     bundle = load_content(CONTENT)
     coding = [
