@@ -14,10 +14,11 @@ Implementation plans: `docs/superpowers/plans/`.
   execution engines (Python, DuckDB SQL, local PySpark), study loop with hints,
   XP, mastery, streaks, tutor and interview SSE endpoints, quiz banks, and
   content validation.
-- Seed content bank: 4 tracks, 20 code-backed coding questions (8 Python,
-  6 SQL, 6 PySpark), each with hints, approach notes, and hidden tests.
-- Next plan: content migration (remaining Python items, conceptual bank,
-  Databricks MCQ conversion) and the one-time LeetCode Bank.
+- Content bank: 4 tracks, 49 code-backed coding questions (37 Python, 6 SQL,
+  6 PySpark), each with hints, approach notes, and hidden tests; 30
+  conceptual questions; and 2 Databricks certification quiz banks
+  (201 associate + 261 professional community-recalled items).
+- Next plan: the one-time LeetCode Bank (`docs/superpowers/plans/2026-12-28-de-academy-leetcode-bank.md`).
 
 ## Requirements
 
@@ -37,6 +38,7 @@ make dev-frontend     # Vite on http://localhost:5180 (proxies /api -> 8010)
 make test             # backend pytest + frontend vitest
 make check            # ruff, mypy, pytest, oxlint, tsc, vitest
 make validate-content # runs every content reference through the real runners
+make convert-quizzes  # regenerate Databricks quiz banks from ../study_DE_interviews/scrap_data
 make build            # frontend production build
 ```
 
@@ -58,7 +60,10 @@ In this environment `uv run ...` can exit 120 silently; after `uv sync`, call
   - `questions/<track>/<slug>/` — `meta.yaml`, `statement.md`, `approach.md`,
     `hints.yaml`, `starter.*`, `reference.*`, `tests.yaml` (or
     `visible_test.py` + `hidden_test.py`).
-  - `quizzes/<bank>.yaml` — MCQ banks (graded client-side, no DB writes).
+  - `quizzes/<bank>.yaml` — MCQ banks (graded client-side, no DB writes);
+  `databricks-associate.yaml` and `databricks-professional.yaml` are generated
+  by `scripts/convert_databricks_quizzes.py` (`make convert-quizzes`), with
+  community-recall attribution and raw scraped JSON kept outside this repo.
 - `frontend/src/` — React + TypeScript app: Dashboard, Tracks, Question
   workspace, Study (conceptual), Quiz, Interview, shared editor/results/tutor.
 - `backend/tests/`, `frontend/src/**/*.test.tsx` — test suites.
@@ -95,8 +100,9 @@ DuckDB instead. SQL rejects multiple statements and non-SELECT statements with
   alternate fixtures use uniquely named tables.
 - Conceptual: `meta.yaml`, `statement.md`, `answer.md` only; no engine,
   starter/reference, hints, or tests.
-- Validation runs at startup and via `make validate-content`; every reference
-  solution must pass through the production runners (20 currently).
+- `load_content` validates content structure at startup; `make
+  validate-content` additionally runs every reference solution through the
+  production runners (49 currently).
 
 ## Domain rules
 

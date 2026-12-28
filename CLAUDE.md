@@ -14,7 +14,7 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
 - `make dev-backend` — uvicorn `app.main:app` on `127.0.0.1:8010`.
 - `make dev-frontend` — Vite on `127.0.0.1:5180`, proxies `/api` to 8010.
 - `make test`, `make check` (ruff, mypy app, pytest, oxlint, tsc, vitest),
-  `make validate-content`, `make build`.
+  `make validate-content`, `make convert-quizzes`, `make build`.
 - In this environment `uv run ...` can exit 120 silently: after `uv sync` run
   `backend/.venv/bin/...` directly.
 
@@ -26,7 +26,10 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
 - Content is files under `content/`: `tracks/<slug>.yaml`,
   `questions/<track>/<slug>/` (meta.yaml, statement.md, approach.md,
   hints.yaml, starter.*, reference.*, tests.yaml or visible/hidden test
-  scripts), `quizzes/<bank>.yaml`.
+  scripts), `quizzes/<bank>.yaml`. Final counts: 49 coding (37 Python, 6 SQL,
+  6 PySpark), 30 conceptual, 2 Databricks quiz banks (201 + 261 items).
+  `scripts/convert_databricks_quizzes.py` converts the scraped JSON; raw data
+  stays in `../study_DE_interviews/scrap_data/`.
 - Frontend pages: Dashboard `/`, Tracks `/tracks` + `/tracks/:track`,
   Question `/questions/:slug`, Study `/study/:slug`, Quiz `/quiz` +
   `/quiz/:bank`, Interview `/interview` + `/interview/:interviewId`.
@@ -62,7 +65,9 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
 - Backend pytest runs all suites including PySpark runner tests (~35 s). Use
   `.venv/bin/pytest -q --ignore=tests/test_pyspark_runner.py` for a fast pass.
 - `make validate-content` runs all references through production runners;
-  currently `validated 20 reference solutions`.
+  currently `validated 49 reference solutions`.
+- `backend/tests/test_content_coverage.py` maps all 39 Python / 6 SQL / 6
+  PySpark list items from `study_DE_interviews/questions/*.md` to slugs.
 - Frontend tests use vitest + Testing Library; `renderWithQuery` wraps
   QueryClientProvider + MemoryRouter.
 - Full check: `make check` (expects all green; frontend lint has preexisting
