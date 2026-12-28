@@ -110,3 +110,41 @@ test("single answer shows explanation and highlights; multi requires check answe
   expect(within(q2).getByText("Gamma and Epsilon.")).toBeInTheDocument();
   expect(within(q2).getAllByText(/^Correct$/).length).toBeGreaterThan(0);
 });
+
+test("renders markdown in option text and explanations", async () => {
+  vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/quizzes/demo-bank") {
+      return {
+        slug: "demo-bank",
+        title: "Demo Bank",
+        track: "concepts",
+        description: "Markdown quiz",
+        items: [
+          {
+            id: "md",
+            prompt: "Pick the **best** answer",
+            options: [
+              { text: "Run `OPTIMIZE` with **care**", correct: true },
+              { text: "Other", correct: false },
+            ],
+            explanation: "Use `OPTIMIZE`:\n\n- first reason\n- second reason",
+            multi: false,
+            community_recall: false,
+            source: null,
+          },
+        ],
+      };
+    }
+    throw new Error(`unexpected path ${path}`);
+  });
+  renderQuiz("/quiz/demo-bank");
+  const item = await screen.findByTestId("quiz-item-md");
+  fireEvent.click(within(item).getByRole("button", { name: /Run/ }));
+  expect(within(item).queryByText(/`OPTIMIZE`/)).toBeNull();
+  const codeNodes = within(item).getAllByText("OPTIMIZE");
+  expect(codeNodes.length).toBeGreaterThan(0);
+  expect(codeNodes.every((node) => node.tagName === "CODE")).toBe(true);
+  expect(within(item).getByText("care").tagName).toBe("STRONG");
+  expect(within(item).getByText("first reason")).toBeInTheDocument();
+  expect(within(item).getByText("second reason")).toBeInTheDocument();
+});

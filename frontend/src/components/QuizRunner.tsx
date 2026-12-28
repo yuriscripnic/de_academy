@@ -4,6 +4,23 @@ import remarkGfm from "remark-gfm";
 
 import type { QuizItem } from "../api/types";
 
+function InlineMarkdown({ text }: { text: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        p: ({ children }) => <span>{children}</span>,
+        ul: ({ children }) => <span>{children}</span>,
+        ol: ({ children }) => <span>{children}</span>,
+        li: ({ children }) => <span>{children}</span>,
+        pre: ({ children }) => <span>{children}</span>,
+      }}
+    >
+      {text}
+    </ReactMarkdown>
+  );
+}
+
 function sameSet(left: number[], right: number[]): boolean {
   if (left.length !== right.length) {
     return false;
@@ -93,7 +110,9 @@ export function QuizRunner({ items }: { items: QuizItem[] }) {
                           disabled={isChecked}
                           onChange={() => choose(item, index)}
                         />
-                        <span className="min-w-0 break-words">{option.text}</span>
+                        <span className="min-w-0 break-words">
+                          <InlineMarkdown text={option.text} />
+                        </span>
                       </span>
                       {isChecked && option.correct ? (
                         <span className="shrink-0 text-xs font-medium text-emerald">
@@ -116,7 +135,9 @@ export function QuizRunner({ items }: { items: QuizItem[] }) {
                     onClick={() => choose(item, index)}
                     className={`touch-target-y flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition ${tone}`}
                   >
-                    <span className="min-w-0 break-words">{option.text}</span>
+                    <span className="min-w-0 break-words">
+                      <InlineMarkdown text={option.text} />
+                    </span>
                     {isChecked && option.correct ? (
                       <span className="shrink-0 text-xs font-medium text-emerald">
                         Correct
@@ -175,7 +196,11 @@ export function QuizRunner({ items }: { items: QuizItem[] }) {
                 >
                   {isCorrect ? "Correct" : "Incorrect"}
                 </p>
-                <p className="text-muted">{item.explanation}</p>
+                <div className="text-muted">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {item.explanation}
+                  </ReactMarkdown>
+                </div>
               </div>
             ) : null}
           </article>
