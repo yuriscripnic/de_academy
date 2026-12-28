@@ -151,10 +151,10 @@ def _table_rows(node: Node) -> list[Node]:
 def _render_table(node: Node) -> str:
     rows = _table_rows(node)
     rendered: list[list[str]] = []
-    for row in rows:
+    for row_node in rows:
         cells = [
             child
-            for child in row.children
+            for child in row_node.children
             if isinstance(child, Node) and child.tag in ("th", "td")
         ]
         values = [
@@ -173,8 +173,8 @@ def _render_table(node: Node) -> str:
         "| " + " | ".join(padded[0]) + " |",
         "| " + " | ".join(["---"] * width) + " |",
     ]
-    for row in padded[1:]:
-        lines.append("| " + " | ".join(row) + " |")
+    for padded_row in padded[1:]:
+        lines.append("| " + " | ".join(padded_row) + " |")
     return "\n".join(lines)
 
 
