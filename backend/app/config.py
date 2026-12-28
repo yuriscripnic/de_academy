@@ -50,9 +50,16 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = Field(
         default=None, validation_alias="ANTHROPIC_API_KEY"
     )
-    leetcode_session: SecretStr | None = None
-    leetcode_csrf_token: SecretStr | None = None
+    leetcode_session: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("LEETCODE_SESSION", "DE_LEETCODE_SESSION"),
+    )
+    leetcode_csrf_token: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("LEETCODE_CSRF_TOKEN", "DE_LEETCODE_CSRF_TOKEN"),
+    )
     leetcode_data_dir: Path = REPO_ROOT / "scrap_data" / "leetcode"
+    leetcode_request_delay_s: float = 0.3
 
     @property
     def tz(self) -> tzinfo:
