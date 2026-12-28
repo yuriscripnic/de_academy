@@ -85,16 +85,16 @@ class SqlTestCase(BaseModel):
     expected: list[list[Any]]
     visible: bool = False
     order_matters: bool = False
-    schema: str | None = None
+    schema: str | None = None  # type: ignore[assignment]
 
 
 class SqlTests(BaseModel):
-    schema: str = Field(min_length=1)
+    schema: str = Field(min_length=1)  # type: ignore[assignment]
     cases: list[SqlTestCase]
 
 
 class SparkTable(BaseModel):
-    schema: list[tuple[str, str]]
+    schema: list[tuple[str, str]]  # type: ignore[assignment]
     rows: list[list[Any]]
 
 

@@ -1,0 +1,125 @@
+# DE Academy
+
+A private, local training app for experienced developers preparing for
+Senior/Staff Data Engineering interviews. It complements `dsa_academy` with
+data-heavy Python, SQL (DuckDB), PySpark (local Spark), conceptual
+data-platform questions, and Databricks certification-style MCQs.
+
+Design spec: `docs/superpowers/specs/2026-12-28-de-academy-design.md`.
+Implementation plans: `docs/superpowers/plans/`.
+
+## Status
+
+- Foundation app: FastAPI backend + React/Vite frontend, three isolated
+  execution engines (Python, DuckDB SQL, local PySpark), study loop with hints,
+  XP, mastery, streaks, tutor and interview SSE endpoints, quiz banks, and
+  content validation.
+- Seed content bank: 4 tracks, 20 code-backed coding questions (8 Python,
+  6 SQL, 6 PySpark), each with hints, approach notes, and hidden tests.
+- Next plan: content migration (remaining Python items, conceptual bank,
+  Databricks MCQ conversion) and the one-time LeetCode Bank.
+
+## Requirements
+
+- Python 3.12 via `uv` (`cd backend && uv sync`; `uv` fetches 3.12).
+- Node.js + `npm` for the frontend.
+- A Java 17 runtime for PySpark: run `make setup-jre`. It copies the portable
+  Temurin JRE from `../study_DE_interviews/.tools/` when present, otherwise
+  downloads one into `backend/.tools/`.
+
+## Commands
+
+```bash
+make install          # backend uv sync + frontend npm install
+make setup-jre        # ensure a Java 17 runtime is available for PySpark
+make dev-backend      # FastAPI on http://127.0.0.1:8010
+make dev-frontend     # Vite on http://localhost:5180 (proxies /api -> 8010)
+make test             # backend pytest + frontend vitest
+make check            # ruff, mypy, pytest, oxlint, tsc, vitest
+make validate-content # runs every content reference through the real runners
+make build            # frontend production build
+```
+
+In this environment `uv run ...` can exit 120 silently; after `uv sync`, call
+`backend/.venv/bin/...` directly (the Makefile does).
+
+## Layout
+
+- `backend/app/` — FastAPI app.
+  - `api/` — routers: meta, catalog, quiz, questions, tutor, interview.
+  - `content/` — schema, registry/validator, `validate.py` CLI.
+  - `core/` — pure XP, streak, mastery rules.
+  - `db/` — SQLAlchemy models/session helpers (SQLite at `data/de-academy.db`).
+  - `schemas/` — Pydantic request/response models.
+  - `services/` — runners (`runner.py`, `sql_runner.py`, `pyspark_runner.py`),
+    grading/redaction, progress, tutor, interview, providers.
+- `content/` — source-of-truth content tree:
+  - `tracks/<slug>.yaml` — python, sql, pyspark, concepts tracks + topics.
+  - `questions/<track>/<slug>/` — `meta.yaml`, `statement.md`, `approach.md`,
+    `hints.yaml`, `starter.*`, `reference.*`, `tests.yaml` (or
+    `visible_test.py` + `hidden_test.py`).
+  - `quizzes/<bank>.yaml` — MCQ banks (graded client-side, no DB writes).
+- `frontend/src/` — React + TypeScript app: Dashboard, Tracks, Question
+  workspace, Study (conceptual), Quiz, Interview, shared editor/results/tutor.
+- `backend/tests/`, `frontend/src/**/*.test.tsx` — test suites.
+
+## Execution engines and limits
+
+Student submissions never execute in the FastAPI process; each submission runs
+in an isolated subprocess with POSIX limits and a wall timeout.
+
+| Engine | Runtime | Limits |
+|---|---|---|
+| Python | `python -I` harness, cases / operations / script modes | CPU 4 s, AS 512 MB, 64 fds, 1 MB fsize, wall 8 s |
+| SQL | DuckDB in-memory per case, single SELECT statement only | CPU 8 s, DuckDB memory_limit 1024 MB, 64 fds, wall 15 s |
+| PySpark | local[1] SparkSession, one JVM per submission | CPU 90 s, 1024 fds, wall 120 s; no RLIMIT_AS |
+
+Notes: DuckDB 2.x aborts under a small `RLIMIT_AS` because of its virtual
+memory reservations, so the SQL runner enforces `memory_limit=1024MB` inside
+DuckDB instead. SQL rejects multiple statements and non-SELECT statements with
+`MultipleStatements` / `NoResultSet` errors.
+
+## Content format rules
+
+- All coding questions: exactly 4 hints (levels 1–4; level 5 returns the
+  reference solution), non-empty starter and reference, ≥2 visible and ≥4
+  hidden cases/tests.
+- Python: exactly one mode — `cases`, `operations` (first op is
+  `[ClassName, *args]`, first expected is `null`, expected length equals ops
+  length), or script mode (`visible_test.py` + `hidden_test.py` using injected
+  `solution` module).
+- SQL: `tests.yaml` has `schema` DDL+seed and `cases` with expected rows as
+  lists; `order_matters` defaults false.
+- PySpark: `tests.yaml` has global `tables` fixtures (`schema`, `rows`) and
+  `cases` with `call` args referencing tables/scalars; hidden cases needing
+  alternate fixtures use uniquely named tables.
+- Conceptual: `meta.yaml`, `statement.md`, `answer.md` only; no engine,
+  starter/reference, hints, or tests.
+- Validation runs at startup and via `make validate-content`; every reference
+  solution must pass through the production runners (20 currently).
+
+## Domain rules
+
+- Hints are strictly sequential 1→4; level 5 returns the reference code.
+  Re-requesting an already revealed level is idempotent.
+- XP is awarded only on the first passing `submit` of a coding question, using
+  the highest hint level revealed since the previous pass (`core/xp.py`).
+  `run` records an attempt and streak day but never awards XP or mastery.
+- Mastery is best-solve-ever; an independent re-solve (no new hints)
+  upgrades `solved_with_hints` to `mastered`.
+- Streak day = any local day with a coding attempt or a concept review.
+- Conceptual reviews write only `concept_reviews` (no XP, no attempts);
+  quizzes write nothing and grade in the browser.
+- Hidden inputs, expected/actual values, and hidden error messages/tracebacks
+  never leave the server (redacted in API, tutor context, and interview
+  prompts). Visible cases may include trimmed tracebacks.
+- Approach notes unlock after a passing submit or hint level 5.
+
+## Local-only safety
+
+- Backend binds `127.0.0.1:8010`; Vite binds `127.0.0.1:5180`.
+- SQLite lives in `data/de-academy.db`; `data/`, `.env`, and `scrap_data/`
+  are gitignored. Secrets come only from environment/gitignored `.env`.
+- The core app works offline with no LLM configured. Tutor/interview endpoints
+  return 503 when the provider is disabled; interview reports fall back to run
+  facts.

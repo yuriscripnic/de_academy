@@ -138,31 +138,31 @@ def _validate_python(
     elif has_ops:
         _check_identifier(meta.function_name, where, slug, "function_name")
         _check_case_counts(question.operations, where, slug, label="operation cases")
-        for case in question.operations:
-            if not case.ops:
+        for op_case in question.operations:
+            if not op_case.ops:
                 raise ContentError(
-                    f"{where}: operation case '{case.name}' has no ops (question {slug})"
+                    f"{where}: operation case '{op_case.name}' has no ops (question {slug})"
                 )
-            if not isinstance(case.ops[0], list) or not case.ops[0] or not isinstance(
-                case.ops[0][0], str
+            if not isinstance(op_case.ops[0], list) or not op_case.ops[0] or not isinstance(
+                op_case.ops[0][0], str
             ):
                 raise ContentError(
-                    f"{where}: operation case '{case.name}' must start with "
+                    f"{where}: operation case '{op_case.name}' must start with "
                     f"[ClassName, *args] (question {slug})"
                 )
-            if len(case.expected) != len(case.ops):
+            if len(op_case.expected) != len(op_case.ops):
                 raise ContentError(
-                    f"{where}: operation case '{case.name}' expected length "
-                    f"{len(case.expected)} does not match ops length {len(case.ops)} "
+                    f"{where}: operation case '{op_case.name}' expected length "
+                    f"{len(op_case.expected)} does not match ops length {len(op_case.ops)} "
                     f"(question {slug})"
                 )
-            if case.expected[0] is not None:
+            if op_case.expected[0] is not None:
                 raise ContentError(
-                    f"{where}: operation case '{case.name}' first expected must be null "
+                    f"{where}: operation case '{op_case.name}' first expected must be null "
                     f"(question {slug})"
                 )
-            _ensure_json(case.ops, where, slug)
-            _ensure_json(case.expected, where, slug)
+            _ensure_json(op_case.ops, where, slug)
+            _ensure_json(op_case.expected, where, slug)
     else:
         if meta.function_name is not None:
             _check_identifier(meta.function_name, where, slug, "function_name")

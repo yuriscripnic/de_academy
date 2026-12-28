@@ -482,8 +482,12 @@ class ProgressService:
                     )
                 )
             ).scalars().all()
+            moments = [
+                *attempt_times,
+                *(moment for moment in concept_times if moment is not None),
+            ]
             dates = active_dates(
-                (_aware(moment) for moment in [*attempt_times, *concept_times]),
+                (_aware(moment) for moment in moments),
                 self.timezone,
             )
             today = datetime.now(self.timezone).date()

@@ -1,0 +1,69 @@
+# CLAUDE.md — DE Academy
+
+Private local training app: FastAPI backend + React/Vite frontend for data
+engineering interview practice (Python, SQL/DuckDB, PySpark, concepts/MCQ).
+Spec: `docs/superpowers/specs/2026-12-28-de-academy-design.md`.
+Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
+`...content-migration.md`, `...leetcode-bank.md`.
+
+## Commands
+
+- `make install` — `cd backend && uv sync` and `cd frontend && npm install`.
+- `make setup-jre` — ensure Java 17 in `backend/.tools/` (copies from
+  `../study_DE_interviews/.tools/` or downloads Temurin 17).
+- `make dev-backend` — uvicorn `app.main:app` on `127.0.0.1:8010`.
+- `make dev-frontend` — Vite on `127.0.0.1:5180`, proxies `/api` to 8010.
+- `make test`, `make check` (ruff, mypy app, pytest, oxlint, tsc, vitest),
+  `make validate-content`, `make build`.
+- In this environment `uv run ...` can exit 120 silently: after `uv sync` run
+  `backend/.venv/bin/...` directly.
+
+## Architecture notes
+
+- `backend/app/` — `api/` routers, `content/` schema+registry+validate,
+  `core/` pure XP/streak/mastery rules, `db/` SQLAlchemy models, `schemas/`
+  Pydantic models, `services/` runners/grading/progress/tutor/interview.
+- Content is files under `content/`: `tracks/<slug>.yaml`,
+  `questions/<track>/<slug>/` (meta.yaml, statement.md, approach.md,
+  hints.yaml, starter.*, reference.*, tests.yaml or visible/hidden test
+  scripts), `quizzes/<bank>.yaml`.
+- Frontend pages: Dashboard `/`, Tracks `/tracks` + `/tracks/:track`,
+  Question `/questions/:slug`, Study `/study/:slug`, Quiz `/quiz` +
+  `/quiz/:bank`, Interview `/interview` + `/interview/:interviewId`.
+- Runtime wiring: `create_app` lifespan loads `ContentRegistry`, creates
+  SQLite engine/session_factory, `ProgressService(content, session_factory, tz)`,
+  and `TutorProvider`; state lives on `app.state`.
+- Runners: `PythonRunner` (cases/ops/script), `SqlRunner` (DuckDB),
+  `PySparkRunner` (one local SparkSession per submission). Grading dispatches
+  by `meta.engine`; `redact_for_client` strips hidden expected/actual/errors.
+
+## Gotchas / rulings already made
+
+- SQL runner uses `LimitSpec(address_space_mb=None)` + DuckDB
+  `memory_limit=1024MB` because DuckDB 2.x aborts under small `RLIMIT_AS`.
+  Non-SELECT is detected via `duckdb.StatementType.SELECT` (2.x returns a
+  description for DDL/DML).
+- PySpark harness coerces JSON string fixture values for DATE/DECIMAL/TIMESTAMP
+  columns; session timezone is UTC. `tests.yaml` tables map is global per
+  question, so hidden alternate fixtures use unique table names.
+- Spark `meta.parameters` lists args after implicit `spark`. Python script mode
+  may omit `function_name`; cases/operations require it.
+- Hidden case details never leave the server (API, tutor prompts, interview
+  prompts). Conceptual answer appears only after reveal; approach only after
+  pass or hint 5.
+- Interview `finish` returns JSON `InterviewReportOut` (not SSE); interview
+  start stores actual question track/difficulty.
+- `App.tsx` has routes only; QueryClientProvider/BrowserRouter live in
+  `main.tsx`.
+- Frontend `useInterviewStream.finish` consumes JSON report and stores verdict.
+
+## Testing
+
+- Backend pytest runs all suites including PySpark runner tests (~35 s). Use
+  `.venv/bin/pytest -q --ignore=tests/test_pyspark_runner.py` for a fast pass.
+- `make validate-content` runs all references through production runners;
+  currently `validated 20 reference solutions`.
+- Frontend tests use vitest + Testing Library; `renderWithQuery` wraps
+  QueryClientProvider + MemoryRouter.
+- Full check: `make check` (expects all green; frontend lint has preexisting
+  oxlint warnings only, no errors).

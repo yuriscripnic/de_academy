@@ -25,7 +25,12 @@ from app.schemas.run import (
     RunSummaryOut,
 )
 from app.services import grading
-from app.services.progress import HintOrderError, ProgressInfo, ProgressService
+from app.services.progress import (
+    ConceptReviewInfo,
+    HintOrderError,
+    ProgressInfo,
+    ProgressService,
+)
 
 router = APIRouter(prefix="/api", tags=["questions"])
 
@@ -51,8 +56,8 @@ def _progress_out(info: ProgressInfo) -> ProgressOut:
     )
 
 
-def _concept_review_out(info: object) -> ConceptReviewOut:
-    return ConceptReviewOut(**asdict(info))  # type: ignore[arg-type]
+def _concept_review_out(info: ConceptReviewInfo) -> ConceptReviewOut:
+    return ConceptReviewOut(**asdict(info))
 
 
 @router.get("/questions/{slug}", response_model=QuestionDetailOut)
