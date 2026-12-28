@@ -34,6 +34,9 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
+filterwarnings = [
+  "ignore:Field name .* shadows an attribute in parent \"BaseModel\":UserWarning",
+]
 
 [tool.ruff]
 target-version = "py312"
