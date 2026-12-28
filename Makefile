@@ -1,4 +1,4 @@
-.PHONY: install setup-jre convert-quizzes dev-backend dev-frontend test validate-content build check
+.PHONY: install setup-jre convert-quizzes fetch-leetcode dev-backend dev-frontend test validate-content build check
 
 setup-jre:
 	@mkdir -p backend/.tools
@@ -34,6 +34,9 @@ validate-content:
 
 convert-quizzes:
 	cd backend && .venv/bin/python ../scripts/convert_databricks_quizzes.py
+
+fetch-leetcode:
+	cd backend && .venv/bin/python -m app.services.leetcode_sync
 
 build:
 	cd frontend && npm run build
