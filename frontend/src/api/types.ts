@@ -271,3 +271,45 @@ export interface InterviewReport {
   verdict: string;
   status: string;
 }
+
+export interface LeetCodeTag {
+  name: string;
+  slug: string;
+}
+
+export interface LeetCodeSummary {
+  slug: string;
+  frontend_id: number | null;
+  title: string;
+  difficulty: string;
+  tags: LeetCodeTag[];
+  ac_rate: number | null;
+  paid_only: boolean;
+  study_plans: string[];
+  user_status: string | null;
+  has_statement: boolean;
+  source_url: string;
+}
+
+export interface LeetCodeList {
+  total: number;
+  items: LeetCodeSummary[];
+  attribution: string;
+}
+
+export interface LeetCodeDetail extends LeetCodeSummary {
+  statement_markdown: string | null;
+  example_testcases: string | null;
+  fetched_at: string;
+}
+
+export interface LeetCodeFilters {
+  q?: string;
+  difficulty?: string;
+  tag?: string;
+  plan?: string;
+  status?: string;
+  has_statement?: boolean;
+  limit?: number;
+  offset?: number;
+}

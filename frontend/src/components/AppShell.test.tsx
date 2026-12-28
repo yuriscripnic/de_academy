@@ -27,7 +27,7 @@ test("desktop navigation lists DE sections and no Playground", () => {
   expect(screen.getByText("DE Academy")).toBeInTheDocument();
   expect(screen.getByText("Dashboard content")).toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Primary" });
-  for (const label of ["Dashboard", "Tracks", "Quiz", "Interview"]) {
+  for (const label of ["Dashboard", "Tracks", "Quiz", "Interview", "Bank"]) {
     expect(screen.getByRole("link", { name: label })).toHaveAttribute(
       "href",
       expect.any(String),
@@ -43,7 +43,7 @@ test("phone layout moves primary navigation to a bottom bar", () => {
   expect(screen.getByText("DE Academy")).toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Primary" });
   expect(nav.className).toContain("fixed");
-  for (const label of ["Dashboard", "Tracks", "Quiz", "Interview"]) {
+  for (const label of ["Dashboard", "Tracks", "Quiz", "Interview", "Bank"]) {
     expect(screen.getByRole("link", { name: label })).toHaveAttribute(
       "href",
       expect.any(String),

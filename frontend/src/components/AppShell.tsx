@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: "/tracks", label: "Tracks", end: false },
   { to: "/quiz", label: "Quiz", end: false },
   { to: "/interview", label: "Interview", end: false },
+  { to: "/leetcode", label: "Bank", end: false },
 ];
 
 export function AppShell() {
@@ -60,7 +61,7 @@ export function AppShell() {
           aria-label="Primary"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-panel/95 backdrop-blur md:hidden"
         >
-          <div className="safe-bottom grid grid-cols-4">
+          <div className="safe-bottom grid grid-cols-5">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}

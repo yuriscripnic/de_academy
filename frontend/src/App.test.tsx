@@ -38,3 +38,17 @@ test("routes render their pages", async () => {
   renderWithQuery(<App />, "/");
   expect(await screen.findByText("Dashboard")).toBeInTheDocument();
 });
+
+
+test("routes to the LeetCode Bank page", async () => {
+  vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/leetcode/questions") {
+      return { total: 0, items: [], attribution: "attribution" };
+    }
+    throw new Error(`unexpected path ${path}`);
+  });
+  renderWithQuery(<App />, "/leetcode");
+  expect(
+    await screen.findByText(/No LeetCode questions fetched yet/),
+  ).toBeInTheDocument();
+});

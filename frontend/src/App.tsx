@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { Dashboard } from "./pages/Dashboard";
 import { Interview } from "./pages/Interview";
+import { LeetCodeBank } from "./pages/LeetCodeBank";
 import { NotFound } from "./pages/NotFound";
 import { Question } from "./pages/Question";
 import { Quiz } from "./pages/Quiz";
@@ -22,6 +23,8 @@ export default function App() {
         <Route path="quiz/:bank" element={<Quiz />} />
         <Route path="interview" element={<Interview />} />
         <Route path="interview/:sessionId" element={<Interview />} />
+        <Route path="leetcode" element={<LeetCodeBank />} />
+        <Route path="leetcode/:slug" element={<LeetCodeBank />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
