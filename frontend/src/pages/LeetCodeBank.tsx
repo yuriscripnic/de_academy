@@ -8,6 +8,8 @@ import { BankFilters } from "../components/leetcode/BankFilters";
 import { BankList } from "../components/leetcode/BankList";
 import { useLeetCodeQuestions } from "../hooks/queries";
 
+const PAGE_SIZE = 100;
+
 function BankListView() {
   const [filters, setFilters] = useState<LeetCodeFilters>({});
   const query = useLeetCodeQuestions(filters);
@@ -53,6 +55,46 @@ function BankListView() {
       ) : (
         <>
           <p className="text-xs text-muted">{query.data.attribution}</p>
+          {query.data.items.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+              <p data-testid="leetcode-count">
+                Showing{" "}
+                {(filters.offset ?? 0) + 1}–{(filters.offset ?? 0) + query.data.items.length}{" "}
+                of {query.data.total}
+              </p>
+              <div className="flex gap-2">
+                {(filters.offset ?? 0) > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilters({
+                        ...filters,
+                        offset: Math.max(0, (filters.offset ?? 0) - PAGE_SIZE),
+                      })
+                    }
+                    className="touch-target-y rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:border-gold hover:text-gold"
+                  >
+                    Previous
+                  </button>
+                ) : null}
+                {(filters.offset ?? 0) + query.data.items.length <
+                query.data.total ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilters({
+                        ...filters,
+                        offset: (filters.offset ?? 0) + PAGE_SIZE,
+                      })
+                    }
+                    className="touch-target-y rounded-lg border border-white/15 px-3 py-1.5 text-xs hover:border-gold hover:text-gold"
+                  >
+                    Next
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
           <BankList items={query.data.items} />
         </>
       )}

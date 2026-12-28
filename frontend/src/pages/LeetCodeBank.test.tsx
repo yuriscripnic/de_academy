@@ -155,3 +155,37 @@ test("empty bank shows the fetch hint", async () => {
   ).toBeInTheDocument();
   expect(screen.getByText(/make fetch-leetcode/)).toBeInTheDocument();
 });
+
+test("shows the total and pages through results beyond the first 100", async () => {
+  const makeItems = (start: number, count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      ...ITEM,
+      slug: `problem-${start + index}`,
+      frontend_id: start + index + 1,
+      title: `Problem ${start + index}`,
+    }));
+  const get = vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/leetcode/questions") {
+      return { total: 250, items: makeItems(0, 100), attribution: "attribution" };
+    }
+    if (path === "/api/leetcode/questions?offset=100") {
+      return { total: 250, items: makeItems(100, 100), attribution: "attribution" };
+    }
+    throw new Error(`unexpected path ${path}`);
+  });
+  renderBank("/leetcode");
+  expect(await screen.findByTestId("leetcode-count")).toHaveTextContent(
+    "Showing 1–100 of 250",
+  );
+  fireEvent.click(screen.getByRole("button", { name: /next/i }));
+  await waitFor(() =>
+    expect(get).toHaveBeenCalledWith("/api/leetcode/questions?offset=100"),
+  );
+  expect(await screen.findByTestId("leetcode-count")).toHaveTextContent(
+    "Showing 101–200 of 250",
+  );
+  fireEvent.click(screen.getByRole("button", { name: /previous/i }));
+  await waitFor(() =>
+    expect(get).toHaveBeenCalledWith("/api/leetcode/questions?offset=0"),
+  );
+});

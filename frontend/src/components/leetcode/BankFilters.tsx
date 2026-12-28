@@ -19,7 +19,7 @@ export function BankFilters({
   planOptions = DEFAULT_PLANS,
 }: BankFiltersProps) {
   const update = (patch: Partial<LeetCodeFilters>) =>
-    onChange({ ...filters, ...patch });
+    onChange({ ...filters, ...patch, offset: undefined });
 
   return (
     <section className="grid gap-3 rounded-xl border border-white/10 bg-panel p-4 md:grid-cols-5">
