@@ -32,13 +32,22 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
   stays in `../study_DE_interviews/scrap_data/`.
 - Frontend pages: Dashboard `/`, Tracks `/tracks` + `/tracks/:track`,
   Question `/questions/:slug`, Study `/study/:slug`, Quiz `/quiz` +
-  `/quiz/:bank`, Interview `/interview` + `/interview/:interviewId`.
+  `/quiz/:bank`, Interview `/interview` + `/interview/:interviewId`,
+  LeetCode Bank `/leetcode` + `/leetcode/:slug`.
 - Runtime wiring: `create_app` lifespan loads `ContentRegistry`, creates
   SQLite engine/session_factory, `ProgressService(content, session_factory, tz)`,
   and `TutorProvider`; state lives on `app.state`.
 - Runners: `PythonRunner` (cases/ops/script), `SqlRunner` (DuckDB),
   `PySparkRunner` (one local SparkSession per submission). Grading dispatches
   by `meta.engine`; `redact_for_client` strips hidden expected/actual/errors.
+- LeetCode Bank: `services/html_markdown.py` (allowlist HTML→Markdown),
+  `services/leetcode_fetch.py` (GraphQL client + retries + sanitized errors),
+  `services/leetcode_bank.py` (filters/upsert), `services/leetcode_sync.py`
+  (`make fetch-leetcode` CLI), `api/leetcode.py`, `LeetCodeQuestion` model;
+  raw dump at `scrap_data/leetcode/catalog.json` (gitignored). Cookies come
+  from `LEETCODE_SESSION`/`LEETCODE_CSRF_TOKEN` env/.env only and never reach
+  DB/logs/API/raw dumps. Personal local-use attribution + outbound links;
+  premium items are catalog-only.
 
 ## Gotchas / rulings already made
 
@@ -59,6 +68,11 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
 - `App.tsx` has routes only; QueryClientProvider/BrowserRouter live in
   `main.tsx`.
 - Frontend `useInterviewStream.finish` consumes JSON report and stores verdict.
+- LeetCode `.env` was absent at implementation time, so query field names and
+  study-plan slugs (`top-sql-50`, `introduction-to-pandas`) follow the plan's
+  documented names and fixtures; verify against the live API on the first
+  `make fetch-leetcode` with credentials. Tests cover the client with
+  httpx MockTransport fixtures under `backend/tests/fixtures/leetcode/`.
 
 ## Testing
 

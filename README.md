@@ -18,7 +18,10 @@ Implementation plans: `docs/superpowers/plans/`.
   6 PySpark), each with hints, approach notes, and hidden tests; 30
   conceptual questions; and 2 Databricks certification quiz banks
   (201 associate + 261 professional community-recalled items).
-- Next plan: the one-time LeetCode Bank (`docs/superpowers/plans/2026-12-28-de-academy-leetcode-bank.md`).
+- LeetCode Bank: one-time authenticated catalog/statement fetch
+  (`make fetch-leetcode`), local SQLite bank, API, and frontend Bank page
+  with filters, solved status, study-plan membership, and outbound links.
+  Raw fetched data stays gitignored under `scrap_data/leetcode/`.
 
 ## Requirements
 
@@ -39,6 +42,7 @@ make test             # backend pytest + frontend vitest
 make check            # ruff, mypy, pytest, oxlint, tsc, vitest
 make validate-content # runs every content reference through the real runners
 make convert-quizzes  # regenerate Databricks quiz banks from ../study_DE_interviews/scrap_data
+make fetch-leetcode   # one-time LeetCode catalog + statement fetch (needs .env cookies)
 make build            # frontend production build
 ```
 
@@ -64,8 +68,12 @@ In this environment `uv run ...` can exit 120 silently; after `uv sync`, call
   `databricks-associate.yaml` and `databricks-professional.yaml` are generated
   by `scripts/convert_databricks_quizzes.py` (`make convert-quizzes`), with
   community-recall attribution and raw scraped JSON kept outside this repo.
+- `scrap_data/leetcode/` — gitignored raw LeetCode dump written by
+  `make fetch-leetcode` (`app.services.leetcode_sync`); normalized rows live in
+  the local SQLite `leetcode_questions` table.
 - `frontend/src/` — React + TypeScript app: Dashboard, Tracks, Question
-  workspace, Study (conceptual), Quiz, Interview, shared editor/results/tutor.
+  workspace, Study (conceptual), Quiz, Interview, LeetCode Bank (`/leetcode`,
+  `/leetcode/:slug`), shared editor/results/tutor.
 - `backend/tests/`, `frontend/src/**/*.test.tsx` — test suites.
 
 ## Execution engines and limits
@@ -129,3 +137,22 @@ DuckDB instead. SQL rejects multiple statements and non-SELECT statements with
 - The core app works offline with no LLM configured. Tutor/interview endpoints
   return 503 when the provider is disabled; interview reports fall back to run
   facts.
+
+## LeetCode Bank (personal, local, one-time fetch)
+
+- Run `make fetch-leetcode` once (optionally `-- --catalog-only` via the sync
+  module) with `LEETCODE_SESSION` and `LEETCODE_CSRF_TOKEN` in the gitignored
+  `de_academy/.env`. Without the cookie the public catalog is fetched and
+  `user_status` stays null.
+- The script is manual only — there is no scheduler or background sync.
+  Re-running upserts by slug.
+- Fetched questions are for personal local study and are attributed to
+  LeetCode with outbound links to `https://leetcode.com/problems/<slug>/`;
+  they are not presented as original or official content. Premium questions
+  are catalog-only (`paid_only=true`, no statement); bank items are not
+  gradable in-app.
+- Cookies are read from environment/`.env` only by the fetch script; they are
+  never written to SQLite, raw dumps, logs, or API responses. Fetched HTML is
+  converted through the allowlist HTML→Markdown converter (scripts/styles are
+  dropped, event handlers/images are not rendered as HTML) before reaching the
+  UI.
