@@ -74,7 +74,82 @@ def test_sql_seed_questions():
         for question in bundle.questions.values()
         if question.meta.type == "coding"
     ]
-    assert len(coding) == 20
+    assert len(coding) == 49
+
+
+TASK1_SCRIPT_SLUGS = {
+    "retry-decorator",
+    "db-context-manager",
+    "streaming-file-pipeline",
+    "producer-consumer-queue",
+    "token-bucket-limiter",
+    "connection-pool",
+    "chunked-batches",
+    "paginated-api-generator",
+    "merge-k-sorted-files",
+}
+
+TASK2_SLUGS = {
+    "chunked-join",
+    "word-frequency-bounded",
+    "top-k-ips",
+    "dedupe-latest-record",
+    "sessionize-events",
+    "fill-missing-timestamps",
+    "flatten-json-records",
+    "validate-records-schema",
+    "moving-average-stream",
+}
+
+TASK3_SCRIPT_SLUGS = {"asyncio-batch-fetcher", "circuit-breaker"}
+TASK3_SLUGS = {
+    "asyncio-batch-fetcher",
+    "snapshot-diff",
+    "as-of-join",
+    "max-concurrent-sessions",
+    "dependency-dag-toposort",
+    "merge-intervals-per-key",
+    "streak-detection",
+    "windowed-hit-counter",
+    "group-by-reshape",
+    "percentile-sorted",
+    "circuit-breaker",
+}
+
+
+def _python_coding(bundle):
+    return [
+        question
+        for question in bundle.questions.values()
+        if question.meta.type == "coding" and question.meta.engine == "python"
+    ]
+
+
+def test_python_content_migration_tasks_1_to_3():
+    bundle = load_content(CONTENT)
+    python_coding = _python_coding(bundle)
+    assert len(python_coding) == 37
+    for slug in TASK1_SCRIPT_SLUGS:
+        question = bundle.questions[slug]
+        assert question.visible_test_script and question.hidden_test_script, slug
+        assert not question.cases and not question.operations, slug
+        assert not (CONTENT / "questions" / "python" / slug / "tests.yaml").exists()
+    for slug in TASK2_SLUGS:
+        question = bundle.questions[slug]
+        assert question.meta.engine == "python"
+        if slug == "chunked-join":
+            assert question.visible_test_script and question.hidden_test_script
+        else:
+            assert question.cases and len(question.cases) >= 6, slug
+    for slug in TASK3_SLUGS:
+        question = bundle.questions[slug]
+        assert question.meta.engine == "python"
+        if slug in TASK3_SCRIPT_SLUGS:
+            assert question.visible_test_script and question.hidden_test_script
+        elif slug == "windowed-hit-counter":
+            assert question.operations and len(question.operations) >= 6
+        else:
+            assert question.cases and len(question.cases) >= 6, slug
 
 
 PYSPARK_SEED_SLUGS = {
@@ -107,7 +182,7 @@ def test_pyspark_seed_questions():
         for question in bundle.questions.values()
         if question.meta.type == "coding"
     ]
-    assert len(coding) == 20
+    assert len(coding) == 49
 
 
 def test_all_coding_questions_have_hints_cases_and_approach():
