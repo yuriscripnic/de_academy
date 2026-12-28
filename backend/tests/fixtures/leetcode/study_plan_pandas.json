@@ -1,0 +1,14 @@
+{
+  "data": {
+    "studyPlanDetail": {
+      "planSubGroups": [
+        {
+          "questions": [
+            {"titleSlug": "combine-two-tables"},
+            {"titleSlug": "drop-missing-data"}
+          ]
+        }
+      ]
+    }
+  }
+}
