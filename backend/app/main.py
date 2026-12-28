@@ -3,8 +3,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import catalog, meta, profile, quiz
 from app.config import Settings
+from app.content.registry import ContentRegistry, load_content
 from app.db.session import create_engine, init_db, session_factory
+from app.services.progress import ProgressService
+from app.services.tutor_providers import build_provider
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -16,7 +20,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await init_db(settings.db_path, engine=engine)
         app.state.settings = settings
         app.state.engine = engine
+        content_registry = ContentRegistry(load_content(settings.content_dir))
+        app.state.content = content_registry
+        app.state.timezone = settings.tz
         app.state.session_factory = session_factory(settings.db_path, engine=engine)
+        app.state.progress = ProgressService(
+            content_registry, app.state.session_factory, settings.tz
+        )
+        app.state.tutor_provider = build_provider(settings)
         try:
             yield
         finally:
@@ -38,6 +49,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    app.include_router(meta.router)
+    app.include_router(catalog.router)
+    app.include_router(profile.router)
+    app.include_router(quiz.router)
 
     return app
 
