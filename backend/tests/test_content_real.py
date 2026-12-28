@@ -44,6 +44,39 @@ def test_python_seed_questions():
         assert not question.operations, slug
 
 
+SQL_SEED_SLUGS = {
+    "top-earners-per-department",
+    "recent-hires",
+    "cumulative-salary",
+    "large-departments",
+    "dedup-without-distinct",
+    "above-department-average",
+}
+
+
+def test_sql_seed_questions():
+    bundle = load_content(CONTENT)
+    for slug in SQL_SEED_SLUGS:
+        assert slug in bundle.questions, slug
+        question = bundle.questions[slug]
+        assert question.meta.engine == "sql"
+        assert question.meta.type == "coding"
+        assert question.meta.track == "sql"
+        assert question.sql_tests is not None
+    sql_questions = [
+        question
+        for question in bundle.questions.values()
+        if question.meta.engine == "sql"
+    ]
+    assert len(sql_questions) == 6
+    coding = [
+        question
+        for question in bundle.questions.values()
+        if question.meta.type == "coding"
+    ]
+    assert len(coding) == 14
+
+
 def test_all_coding_questions_have_hints_cases_and_approach():
     bundle = load_content(CONTENT)
     coding = [
