@@ -3,10 +3,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import catalog, interview, meta, profile, questions, quiz, tutor
+from app.api import catalog, interview, leetcode, meta, profile, questions, quiz, tutor
 from app.config import Settings
 from app.content.registry import ContentRegistry, load_content
 from app.db.session import create_engine, init_db, session_factory
+from app.services.leetcode_bank import LeetCodeBank
 from app.services.progress import ProgressService
 from app.services.tutor_providers import build_provider
 
@@ -27,6 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.progress = ProgressService(
             content_registry, app.state.session_factory, settings.tz
         )
+        app.state.leetcode_bank = LeetCodeBank(app.state.session_factory)
         app.state.tutor_provider = build_provider(settings)
         try:
             yield
@@ -56,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(quiz.router)
     app.include_router(questions.router)
     app.include_router(tutor.router)
+    app.include_router(leetcode.router)
     app.include_router(interview.router)
 
     return app

@@ -5,6 +5,7 @@ from fastapi import Depends, Request
 from app.config import Settings
 from app.content.registry import ContentRegistry
 from app.services.interview import InterviewService
+from app.services.leetcode_bank import LeetCodeBank
 from app.services.progress import ProgressService
 from app.services.tutor_providers import TutorProvider
 
@@ -37,3 +38,7 @@ def get_interview_service(
         request.app.state.timezone,
         max_context_tokens=settings.tutor_max_context_tokens,
     )
+
+
+def get_leetcode_bank(request: Request) -> LeetCodeBank:
+    return request.app.state.leetcode_bank
