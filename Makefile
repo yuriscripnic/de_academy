@@ -1,4 +1,4 @@
-.PHONY: install setup-jre dev-backend dev-frontend test build check
+.PHONY: install setup-jre dev-backend dev-frontend test validate-content build check
 
 setup-jre:
 	@mkdir -p backend/.tools
@@ -28,6 +28,9 @@ dev-frontend:
 test:
 	cd backend && .venv/bin/pytest -q
 	cd frontend && npm run test
+
+validate-content:
+	cd backend && .venv/bin/python -m app.content.validate
 
 build:
 	cd frontend && npm run build

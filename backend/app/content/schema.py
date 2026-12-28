@@ -1,8 +1,15 @@
 """Pydantic models for authored DE Academy content."""
 
+import warnings
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+warnings.filterwarnings(
+    "ignore",
+    message=r'Field name .* shadows an attribute in parent "BaseModel".*',
+    category=UserWarning,
+)
 
 Difficulty = Literal["beginner", "intermediate", "advanced"]
 Engine = Literal["python", "sql", "pyspark"]
