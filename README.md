@@ -38,7 +38,7 @@ Implementation plans: `docs/superpowers/plans/`.
 ```bash
 make install          # backend uv sync + frontend npm install
 make setup-jre        # ensure a Java 17 runtime is available for PySpark
-make start            # start backend + frontend together (./scripts/start.sh)
+make start            # start backend + frontend together (./start.sh)
 make dev-backend      # FastAPI on http://127.0.0.1:8010
 make dev-frontend     # Vite on http://localhost:5180 (proxies /api -> 8010)
 make test             # backend pytest + frontend vitest
@@ -134,7 +134,12 @@ DuckDB instead. SQL rejects multiple statements and non-SELECT statements with
 
 ## Local-only safety
 
-- Backend binds `127.0.0.1:8010`; Vite binds `127.0.0.1:5180`.
+- `make start` (and `make dev-backend` / `make dev-frontend`) binds to
+  `0.0.0.0` so the app is reachable from your local network (for example
+  `http://<lan-ip>:5180` on a phone). The app has no authentication — use it
+  only on a trusted LAN and do not expose the ports to the internet. For
+  localhost-only binding set `DE_BACKEND_HOST=127.0.0.1 DE_FRONTEND_HOST=127.0.0.1`
+  before `make start`.
 - SQLite lives in `data/de-academy.db`; `data/`, `.env`, and `scrap_data/`
   are gitignored. Secrets come only from environment/gitignored `.env`.
 - The core app works offline with no LLM configured. Tutor/interview endpoints

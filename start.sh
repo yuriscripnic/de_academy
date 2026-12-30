@@ -2,13 +2,24 @@
 # Start the DE Academy backend (FastAPI) and frontend (Vite dev server) together.
 set -euo pipefail
 
-ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$ROOT_DIR/backend"
 FRONTEND_DIR="$ROOT_DIR/frontend"
-BACKEND_HOST="${DE_BACKEND_HOST:-127.0.0.1}"
+BACKEND_HOST="${DE_BACKEND_HOST:-0.0.0.0}"
 BACKEND_PORT="${DE_BACKEND_PORT:-8010}"
-FRONTEND_HOST="${DE_FRONTEND_HOST:-127.0.0.1}"
+FRONTEND_HOST="${DE_FRONTEND_HOST:-0.0.0.0}"
 FRONTEND_PORT="${DE_FRONTEND_PORT:-5180}"
+
+detect_lan_ip() {
+  local ip=""
+  if command -v hostname >/dev/null 2>&1; then
+    ip="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+(\.[0-9]+){3}$' | head -n 1 || true)"
+  fi
+  if [[ -z "$ip" ]] && command -v ip >/dev/null 2>&1; then
+    ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") {print $(i + 1); exit}}' || true)"
+  fi
+  printf '%s' "$ip"
+}
 
 if [[ ! -x "$BACKEND_DIR/.venv/bin/uvicorn" ]]; then
   echo "Backend dependencies are not installed. Run: make install" >&2
@@ -63,9 +74,17 @@ BACKEND_PID=$!
 FRONTEND_PID=$!
 set +m
 
+LAN_IP="$(detect_lan_ip)"
 echo "Starting DE Academy..."
 echo "  Backend:  http://${BACKEND_HOST}:${BACKEND_PORT}"
-echo "  Frontend: http://localhost:${FRONTEND_PORT}"
+echo "  Local:    http://localhost:${FRONTEND_PORT}"
+if [[ -n "$LAN_IP" ]]; then
+  echo "  Network:  http://${LAN_IP}:${FRONTEND_PORT}"
+fi
+if [[ "$FRONTEND_HOST" == "0.0.0.0" || "$BACKEND_HOST" == "0.0.0.0" ]]; then
+  echo "  Note: exposed on the local network (no authentication; use only on a trusted LAN)."
+  echo "  Set DE_BACKEND_HOST=127.0.0.1 DE_FRONTEND_HOST=127.0.0.1 for localhost-only."
+fi
 echo "Press Ctrl+C to stop."
 
 BACKEND_READY=0
