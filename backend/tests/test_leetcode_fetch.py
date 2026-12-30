@@ -33,20 +33,20 @@ class Handler:
         query = body["query"]
         variables = body["variables"]
         if "problemsetQuestionList" in query:
-            tag = variables["filters"]["tags"][0]
+            category = variables.get("categorySlug")
             skip = variables["skip"]
-            if tag == "database":
-                return httpx.Response(
-                    200,
-                    json=fixture(
-                        "catalog_database_page1.json"
-                        if skip == 0
-                        else "catalog_database_page2.json"
-                    ),
-                )
-            return httpx.Response(200, json=fixture("catalog_pandas_page1.json"))
-        if "studyPlanDetail" in query:
-            slug = variables["categorySlug"]
+            if category == "pandas":
+                return httpx.Response(200, json=fixture("catalog_pandas_page1.json"))
+            return httpx.Response(
+                200,
+                json=fixture(
+                    "catalog_database_page1.json"
+                    if skip == 0
+                    else "catalog_database_page2.json"
+                ),
+            )
+        if "studyPlanV2Detail" in query:
+            slug = variables["planSlug"]
             return httpx.Response(
                 200,
                 json=fixture(
@@ -99,6 +99,8 @@ async def test_authenticated_requests_include_cookie_and_csrf_headers():
         assert "csrftoken=tok456" in request.headers["cookie"]
         assert request.headers["x-csrftoken"] == "tok456"
         assert "status" in body["query"]
+        assert "frontendQuestionId: questionFrontendId" in body["query"]
+        assert "paidOnly: isPaidOnly" in body["query"]
     await client.aclose()
 
 
@@ -132,12 +134,12 @@ async def test_pagination_merge_study_plans_and_ordering():
     items = await client.fetch_catalog()
     # Two pages for database (skip 0 then skip 1) and one page for pandas.
     catalog_calls = [
-        (body["variables"]["filters"]["tags"][0], body["variables"]["skip"])
+        (body["variables"]["categorySlug"], body["variables"]["skip"])
         for _, body in handler.requests
         if "problemsetQuestionList" in body["query"]
     ]
-    assert ("database", 0) in catalog_calls
-    assert ("database", 1) in catalog_calls
+    assert ("", 0) in catalog_calls
+    assert ("", 1) in catalog_calls
     assert ("pandas", 0) in catalog_calls
     by_slug = {item.slug: item for item in items}
     assert len(items) == 3

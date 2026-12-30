@@ -13,7 +13,13 @@ from app.services.html_markdown import html_to_markdown
 
 PAGE_SIZE = 100
 STUDY_PLAN_SLUGS = ("top-sql-50", "introduction-to-pandas")
-CATALOG_TAGS = ("database", "pandas")
+# LeetCode exposes the database tag via filters.tags; pandas questions have empty
+# topicTags and are listed under the "pandas" category (which also repeats the
+# database rows; slug merge deduplicates them).
+CATALOG_QUERIES = (
+    {"categorySlug": "", "filters": {"tags": ["database"]}},
+    {"categorySlug": "pandas", "filters": {}},
+)
 
 CATALOG_QUERY_UNAUTH = """
 query problemsetQuestionList($categorySlug: String, $limit: Int, $skip: Int, $filters: QuestionListFilterInput) {
@@ -27,8 +33,8 @@ query problemsetQuestionList($categorySlug: String, $limit: Int, $skip: Int, $fi
     questions: data {
       acRate
       difficulty
-      frontendQuestionId
-      paidOnly
+      frontendQuestionId: questionFrontendId
+      paidOnly: isPaidOnly
       title
       titleSlug
       topicTags { name slug }
@@ -37,14 +43,32 @@ query problemsetQuestionList($categorySlug: String, $limit: Int, $skip: Int, $fi
 }
 """
 
-CATALOG_QUERY_AUTH = CATALOG_QUERY_UNAUTH.replace(
-    "      topicTags { name slug }\n",
-    "      topicTags { name slug }\n      status\n",
-)
+CATALOG_QUERY_AUTH = """
+query problemsetQuestionList($categorySlug: String, $limit: Int, $skip: Int, $filters: QuestionListFilterInput) {
+  problemsetQuestionList: questionList(
+    categorySlug: $categorySlug
+    limit: $limit
+    skip: $skip
+    filters: $filters
+  ) {
+    total: totalNum
+    questions: data {
+      acRate
+      difficulty
+      frontendQuestionId: questionFrontendId
+      paidOnly: isPaidOnly
+      status
+      title
+      titleSlug
+      topicTags { name slug }
+    }
+  }
+}
+"""
 
 STUDY_PLAN_QUERY = """
-query studyPlanDetail($categorySlug: String!) {
-  studyPlanDetail(categorySlug: $categorySlug) {
+query studyPlanV2Detail($planSlug: String!) {
+  studyPlanV2Detail(planSlug: $planSlug) {
     planSubGroups {
       questions { titleSlug }
     }
@@ -273,7 +297,13 @@ class LeetCodeClient:
             ac_rate=ac_rate,
             paid_only=bool(raw_paid),
             study_plans=[],
-            user_status=_status_value(raw.get("status")) if self.authenticated else None,
+            user_status=(
+                _status_value(raw.get("status"))
+                if raw.get("status") is not None
+                else ("todo" if self.authenticated else None)
+            )
+            if self.authenticated
+            else None,
         )
 
     async def _fetch_study_plans(self) -> dict[str, list[str]]:
@@ -281,11 +311,15 @@ class LeetCodeClient:
         for plan_slug in STUDY_PLAN_SLUGS:
             try:
                 data = await self._graphql(
-                    STUDY_PLAN_QUERY, {"categorySlug": plan_slug}
+                    STUDY_PLAN_QUERY, {"planSlug": plan_slug}
                 )
             except LeetCodeFetchError:
                 continue
-            detail = data.get("studyPlanDetail") or {}
+            detail = (
+                data.get("studyPlanV2Detail")
+                or data.get("studyPlanDetail")
+                or {}
+            )
             groups = detail.get("planSubGroups") or []
             for group in groups:
                 if not isinstance(group, dict):
@@ -303,16 +337,16 @@ class LeetCodeClient:
     async def fetch_catalog(self) -> list[LeetCodeCatalogItem]:
         query = CATALOG_QUERY_AUTH if self.authenticated else CATALOG_QUERY_UNAUTH
         merged: dict[str, LeetCodeCatalogItem] = {}
-        for tag in CATALOG_TAGS:
+        for catalog_query in CATALOG_QUERIES:
             skip = 0
             while True:
                 data = await self._graphql(
                     query,
                     {
-                        "categorySlug": "",
+                        "categorySlug": catalog_query["categorySlug"],
                         "skip": skip,
                         "limit": PAGE_SIZE,
-                        "filters": {"tags": [tag]},
+                        "filters": catalog_query["filters"],
                     },
                 )
                 container = data.get("problemsetQuestionList") or {}

@@ -21,7 +21,9 @@ Implementation plans: `docs/superpowers/plans/`.
 - LeetCode Bank: one-time authenticated catalog/statement fetch
   (`make fetch-leetcode`), local SQLite bank, API, and frontend Bank page
   with filters, solved status, study-plan membership, and outbound links.
-  Raw fetched data stays gitignored under `scrap_data/leetcode/`.
+  Raw fetched data stays gitignored under `scrap_data/leetcode/`. Verified
+  locally with 338 database+pandas questions (120 statements, 218 premium/
+  metadata-only), 50 `top-sql-50` and 15 `introduction-to-pandas` plan rows.
 
 ## Requirements
 

@@ -1,6 +1,6 @@
 {
   "data": {
-    "studyPlanDetail": {
+    "studyPlanV2Detail": {
       "planSubGroups": [
         {"questions": [{"titleSlug": "combine-two-tables"}]}
       ]

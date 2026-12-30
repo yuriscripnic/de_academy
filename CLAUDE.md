@@ -68,11 +68,15 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
 - `App.tsx` has routes only; QueryClientProvider/BrowserRouter live in
   `main.tsx`.
 - Frontend `useInterviewStream.finish` consumes JSON report and stores verdict.
-- LeetCode `.env` was absent at implementation time, so query field names and
-  study-plan slugs (`top-sql-50`, `introduction-to-pandas`) follow the plan's
-  documented names and fixtures; verify against the live API on the first
-  `make fetch-leetcode` with credentials. Tests cover the client with
-  httpx MockTransport fixtures under `backend/tests/fixtures/leetcode/`.
+- Live LeetCode fetch verified with the student's account: catalog uses
+  `frontendQuestionId: questionFrontendId` / `paidOnly: isPaidOnly` aliases;
+  database comes from `filters.tags=["database"]`, while pandas questions have
+  empty topicTags and come from `categorySlug:"pandas"` (which also repeats the
+  database rows; slug merge dedupes); study plans use
+  `studyPlanV2Detail(planSlug:)` with slugs `top-sql-50` and
+  `introduction-to-pandas`; authenticated null list `status` maps to `todo`.
+  Tests cover the client with httpx MockTransport fixtures under
+  `backend/tests/fixtures/leetcode/`.
 
 ## Testing
 
