@@ -38,6 +38,7 @@ Implementation plans: `docs/superpowers/plans/`.
 ```bash
 make install          # backend uv sync + frontend npm install
 make setup-jre        # ensure a Java 17 runtime is available for PySpark
+make start            # start backend + frontend together (./scripts/start.sh)
 make dev-backend      # FastAPI on http://127.0.0.1:8010
 make dev-frontend     # Vite on http://localhost:5180 (proxies /api -> 8010)
 make test             # backend pytest + frontend vitest

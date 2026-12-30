@@ -1,4 +1,4 @@
-.PHONY: install setup-jre convert-quizzes fetch-leetcode dev-backend dev-frontend test validate-content build check
+.PHONY: install setup-jre convert-quizzes fetch-leetcode start dev-backend dev-frontend test validate-content build check
 
 setup-jre:
 	@mkdir -p backend/.tools
@@ -18,6 +18,9 @@ setup-jre:
 install:
 	cd backend && uv sync
 	cd frontend && npm install
+
+start:
+	./scripts/start.sh
 
 dev-backend:
 	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8010 --host 127.0.0.1
