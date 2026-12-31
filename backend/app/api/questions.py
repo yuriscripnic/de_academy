@@ -11,6 +11,7 @@ from app.schemas.common import SourceRefOut
 from app.schemas.profile import ProfileOut
 from app.schemas.run import (
     ApproachOut,
+    CodeDraftRequest,
     ConceptRateRequest,
     ConceptRevealOut,
     ConceptReviewOut,
@@ -76,6 +77,7 @@ async def get_question(
     approach_available = (
         info.last_pass_at is not None or info.max_hint_level >= 5
     )
+    draft_code = await service.code_draft(slug)
     concept_review: ConceptReviewOut | None = None
     if meta.type == "conceptual":
         review = await service.concept_progress(slug)
@@ -110,6 +112,7 @@ async def get_question(
         progress=_progress_out(info),
         approach_available=approach_available,
         last_code=info.last_code,
+        draft_code=draft_code,
         concept_review=concept_review,
     )
 
@@ -176,7 +179,23 @@ async def run_question(
         profile=ProfileOut(**asdict(outcome.profile)),
         progress=_progress_out(progress),
         error=grading.run_error(result),
+        stdout=result.stdout,
+        stderr=result.stderr,
     )
+
+
+@router.put("/questions/{slug}/code", status_code=204)
+async def save_code_draft(
+    slug: str,
+    request: CodeDraftRequest,
+    service: ProgressService = Depends(get_progress_service),
+) -> None:
+    question = _question_or_404(service, slug)
+    if question.meta.type != "coding":
+        raise HTTPException(status_code=409, detail="question is not a coding question")
+    if len(request.code.encode("utf-8")) > MAX_CODE_BYTES:
+        raise HTTPException(status_code=413, detail="solution code exceeds 64 KiB")
+    await service.save_code_draft(slug, request.code)
 
 
 @router.post("/questions/{slug}/mistakes", response_model=MistakeOut)

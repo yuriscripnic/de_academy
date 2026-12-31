@@ -164,6 +164,16 @@ class AppMeta(Base):
     value: Mapped[str] = mapped_column(Text)
 
 
+class CodeDraft(Base):
+    __tablename__ = "code_drafts"
+
+    question_slug: Mapped[str] = mapped_column(String(255), primary_key=True)
+    code: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+
+
 class LeetCodeQuestion(Base):
     __tablename__ = "leetcode_questions"
 

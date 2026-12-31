@@ -167,6 +167,10 @@ test("runToolbarCommand handles movement ids", () => {
 test("TOOLBAR_CONTROLS keeps primary controls first and covers every id", () => {
   const ids = TOOLBAR_CONTROLS.map((control) => control.id);
   expect(ids).toEqual([
+    "left",
+    "up",
+    "down",
+    "right",
     "indent",
     "paren",
     "closeParen",
@@ -174,8 +178,6 @@ test("TOOLBAR_CONTROLS keeps primary controls first and covers every id", () => 
     "closeBracket",
     "colon",
     "underscore",
-    "left",
-    "right",
     "undo",
     "outdent",
     "brace",
@@ -185,12 +187,10 @@ test("TOOLBAR_CONTROLS keeps primary controls first and covers every id", () => 
     "equals",
     "equalsEquals",
     "arrow",
-    "up",
-    "down",
     "redo",
   ]);
-  expect(TOOLBAR_CONTROLS.slice(0, 10).every((control) => control.primary)).toBe(true);
-  expect(TOOLBAR_CONTROLS.slice(10).every((control) => !control.primary)).toBe(true);
+  expect(TOOLBAR_CONTROLS.slice(0, 12).every((control) => control.primary)).toBe(true);
+  expect(TOOLBAR_CONTROLS.slice(12).every((control) => !control.primary)).toBe(true);
   expect(new Set(ids).size).toBe(21);
   for (const control of TOOLBAR_CONTROLS) {
     expect(control.label.length).toBeGreaterThan(0);

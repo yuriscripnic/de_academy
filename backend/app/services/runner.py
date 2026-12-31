@@ -80,6 +80,8 @@ class CaseResult:
     expected: Any | None = None
     actual: Any | None = None
     traceback: str | None = None
+    stdout: str = ""
+    stderr: str = ""
 
 
 @dataclass
@@ -282,15 +284,24 @@ def _case_payload(
     return payload
 
 
-def parse_results_jsonl(text: str) -> tuple[list[CaseResult], dict[str, Any] | None]:
+def parse_results_jsonl(
+    text: str,
+) -> tuple[list[CaseResult], dict[str, Any] | None, dict[str, str] | None]:
     results: list[CaseResult] = []
     fatal: dict[str, Any] | None = None
+    output: dict[str, str] | None = None
     for line in text.splitlines():
         if not line.strip():
             continue
         try:
             payload = json.loads(line)
         except json.JSONDecodeError:
+            continue
+        if "output" in payload and isinstance(payload["output"], dict):
+            output = {
+                "stdout": str(payload["output"].get("stdout", "")),
+                "stderr": str(payload["output"].get("stderr", "")),
+            }
             continue
         if "fatal" in payload:
             fatal = payload
@@ -306,9 +317,11 @@ def parse_results_jsonl(text: str) -> tuple[list[CaseResult], dict[str, Any] | N
                 expected=payload.get("expected"),
                 actual=payload.get("actual"),
                 traceback=payload.get("traceback"),
+                stdout=str(payload.get("stdout", "")),
+                stderr=str(payload.get("stderr", "")),
             )
         )
-    return results, fatal
+    return results, fatal, output
 
 
 def case_status(
@@ -364,7 +377,9 @@ class PythonRunner:
             ["results.jsonl"],
             timeout_s=timeout_s,
         )
-        results, fatal = parse_results_jsonl(outcome.files.get("results.jsonl", ""))
+        results, fatal, output = parse_results_jsonl(
+            outcome.files.get("results.jsonl", "")
+        )
         status = case_status(
             outcome.returncode, outcome.timed_out, len(cases), results, fatal
         )
@@ -372,7 +387,7 @@ class PythonRunner:
             status=status,
             cases=results,
             duration_ms=int((time.perf_counter() - started) * 1000),
-            stdout=outcome.stdout,
-            stderr=outcome.stderr,
+            stdout=output.get("stdout", outcome.stdout) if output else outcome.stdout,
+            stderr=output.get("stderr", outcome.stderr) if output else outcome.stderr,
             fatal=fatal,
         )

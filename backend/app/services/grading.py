@@ -165,6 +165,8 @@ def redact_for_client(results: Sequence[CaseResult]) -> list[CaseOut]:
             expected=result.expected if result.visible else None,
             actual=result.actual if result.visible else None,
             traceback=result.traceback if result.visible else None,
+            stdout=result.stdout if result.visible else "",
+            stderr=result.stderr if result.visible else "",
         )
         for result in results
     ]

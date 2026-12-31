@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import type { RunResponse } from "../api/types";
 import { ApproachPanel } from "../components/ApproachPanel";
@@ -13,12 +13,14 @@ import { TutorPanel } from "../components/TutorPanel";
 import { ViewTabs } from "../components/ViewTabs";
 import { WorkspaceLayout } from "../components/WorkspaceLayout";
 import { useDeviceLayout } from "../hooks/useDeviceLayout";
+import { usePeriodicSave } from "../hooks/usePeriodicSave";
 import {
   useClassifyMistake,
   useMeta,
   useQuestion,
   useRevealHint,
   useRunQuestion,
+  useSaveQuestionCode,
 } from "../hooks/queries";
 
 type QuestionTab = "problem" | "code" | "results" | "tutor";
@@ -33,10 +35,13 @@ const QUESTION_TABS: ReadonlyArray<{ id: QuestionTab; label: string }> = [
 export function Question() {
   const { slug: routeSlug } = useParams();
   const slug = routeSlug ?? "";
+  const navigate = useNavigate();
+  const location = useLocation();
   const question = useQuestion(slug);
   const meta = useMeta();
   const revealHint = useRevealHint(slug);
   const runQuestion = useRunQuestion(slug);
+  const saveCode = useSaveQuestionCode(slug);
   const classifyMistake = useClassifyMistake(slug);
   const layout = useDeviceLayout();
   const isCompact = layout === "phone" || layout === "tablet-portrait";
@@ -46,6 +51,7 @@ export function Question() {
   const [code, setCode] = useState("");
   const [initialized, setInitialized] = useState(false);
   const [restored, setRestored] = useState(false);
+  const [restoredDraft, setRestoredDraft] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<RunResponse | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
@@ -61,6 +67,7 @@ export function Question() {
     setInitialized(false);
     setCode("");
     setRestored(false);
+    setRestoredDraft(false);
     setResult(null);
     setRunError(null);
     setElapsed(0);
@@ -72,13 +79,29 @@ export function Question() {
 
   useEffect(() => {
     if (question.data && !initialized) {
+      const draft = question.data.draft_code;
+      const hasDraft = Boolean(draft && draft.trim());
       const last = question.data.last_code;
       const hasLast = Boolean(last && last.trim());
-      setCode(hasLast && last ? last : (question.data.starter_code ?? ""));
-      setRestored(hasLast);
+      if (hasDraft && draft) {
+        setCode(draft);
+        setRestoredDraft(true);
+        setRestored(false);
+      } else {
+        setCode(hasLast && last ? last : (question.data.starter_code ?? ""));
+        setRestored(hasLast);
+        setRestoredDraft(false);
+      }
       setInitialized(true);
     }
   }, [question.data, initialized]);
+
+  usePeriodicSave({
+    value: code,
+    ready: initialized,
+    resetKey: slug,
+    onSave: (next) => saveCode.mutateAsync(next),
+  });
 
   useEffect(() => {
     const timer = window.setInterval(() => setElapsed((value) => value + 1), 1000);
@@ -112,6 +135,7 @@ export function Question() {
   const execute = async (mode: "run" | "submit") => {
     setRunError(null);
     setRestored(false);
+    setRestoredDraft(false);
     try {
       const response = await runQuestion.mutateAsync({ code, mode });
       setResult(response);
@@ -139,6 +163,8 @@ export function Question() {
       summary={result.summary}
       mistakeType={result.mistake_type}
       error={result.error}
+      stdout={result.stdout}
+      stderr={result.stderr}
       renderTables={language === "sql"}
       onClassify={(type) =>
         classifyMistake.mutate({ attemptId: result.attempt_id, type })
@@ -149,12 +175,30 @@ export function Question() {
     />
   ) : null;
 
+  const goBack = () => {
+    if (location.key !== "default") {
+      navigate(-1);
+    } else {
+      navigate(`/tracks/${data.track}`);
+    }
+  };
+
   const header = (
-    <div className="flex items-center justify-between gap-4">
-      <h1 className="text-xl font-semibold">{data.title}</h1>
-      <span className="text-sm tabular-nums text-muted">
-        {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
-      </span>
+    <div className="space-y-2">
+      <button
+        type="button"
+        data-testid="back-button"
+        onClick={goBack}
+        className="text-sm text-muted hover:text-gold"
+      >
+        ← Back
+      </button>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-xl font-semibold">{data.title}</h1>
+        <span className="text-sm tabular-nums text-muted">
+          {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+        </span>
+      </div>
     </div>
   );
 
@@ -181,24 +225,30 @@ export function Question() {
     </>
   );
 
-  const restoreNotice = restored ? (
-    <div
-      data-testid="restore-notice"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-muted"
-    >
-      <span>Restored your last attempt code.</span>
-      <button
-        type="button"
-        className="text-gold hover:underline"
-        onClick={() => {
-          setCode(data.starter_code ?? "");
-          setRestored(false);
-        }}
+  const restoreNotice =
+    restoredDraft || restored ? (
+      <div
+        data-testid="restore-notice"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-panel px-3 py-2 text-xs text-muted"
       >
-        Use starter code
-      </button>
-    </div>
-  ) : null;
+        <span>
+          {restoredDraft
+            ? "Restored your auto-saved code."
+            : "Restored your last attempt code."}
+        </span>
+        <button
+          type="button"
+          className="text-gold hover:underline"
+          onClick={() => {
+            setCode(data.starter_code ?? "");
+            setRestored(false);
+            setRestoredDraft(false);
+          }}
+        >
+          Use starter code
+        </button>
+      </div>
+    ) : null;
 
   const editor = (
     <CodeEditor

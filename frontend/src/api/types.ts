@@ -113,6 +113,7 @@ export interface QuestionDetail {
   progress: Progress;
   approach_available: boolean;
   last_code: string | null;
+  draft_code?: string | null;
   concept_review: ConceptReview | null;
 }
 
@@ -135,6 +136,8 @@ export interface CaseResult {
   expected: unknown;
   actual: unknown;
   traceback?: string | null;
+  stdout?: string | null;
+  stderr?: string | null;
 }
 
 export interface RunSummary {
@@ -160,6 +163,8 @@ export interface RunResponse {
   profile: Profile;
   progress: Progress;
   error: RunError | null;
+  stdout?: string;
+  stderr?: string;
 }
 
 export interface RecentAttempt {

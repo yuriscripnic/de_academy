@@ -24,6 +24,12 @@ Implementation plans: `docs/superpowers/plans/`.
   Raw fetched data stays gitignored under `scrap_data/leetcode/`. Verified
   locally with 338 database+pandas questions (120 statements, 218 premium/
   metadata-only), 50 `top-sql-50` and 15 `introduction-to-pandas` plan rows.
+- Workspace UX: `print`/stderr output is visible per case and at run level in
+  the results panel (8 KB cap; hidden cases redacted), code auto-saves a draft
+  every 5 seconds without recording an attempt, and the coding workspace has a
+  **← Back** button to return to the previous screen (falling back to the
+  track page). The mobile editing toolbar starts with the four arrow buttons
+  in order ←, ↑, ↓, →.
 
 ## Requirements
 
@@ -93,7 +99,9 @@ in an isolated subprocess with POSIX limits and a wall timeout.
 Notes: DuckDB 2.x aborts under a small `RLIMIT_AS` because of its virtual
 memory reservations, so the SQL runner enforces `memory_limit=1024MB` inside
 DuckDB instead. SQL rejects multiple statements and non-SELECT statements with
-`MultipleStatements` / `NoResultSet` errors.
+`MultipleStatements` / `NoResultSet` errors. The Python harness redirects
+stdout/stderr into 8 KB capped buffers for top-level module code and each case
+(`stdout`/`stderr` on cases and responses); hidden case output is redacted.
 
 ## Content format rules
 
@@ -127,10 +135,14 @@ DuckDB instead. SQL rejects multiple statements and non-SELECT statements with
 - Streak day = any local day with a coding attempt or a concept review.
 - Conceptual reviews write only `concept_reviews` (no XP, no attempts);
   quizzes write nothing and grade in the browser.
-- Hidden inputs, expected/actual values, and hidden error messages/tracebacks
-  never leave the server (redacted in API, tutor context, and interview
-  prompts). Visible cases may include trimmed tracebacks.
+- Hidden inputs, expected/actual values, hidden error messages/tracebacks, and
+  hidden case `stdout`/`stderr` never leave the server (redacted in API, tutor
+  context, and interview prompts). Visible cases may include trimmed
+  tracebacks and capped output.
 - Approach notes unlock after a passing submit or hint level 5.
+- Code auto-save (`PUT /api/questions/{slug}/code`) writes only `code_drafts`
+  and never records an attempt, XP, streak, or mastery change. Reopening a
+  coding question restores the draft first, then the last attempt code.
 
 ## Local-only safety
 

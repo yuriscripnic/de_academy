@@ -149,3 +149,58 @@ test("renders sql rows as tables when renderTables is enabled", () => {
   expect(hidden).not.toHaveTextContent("Expected");
   expect(hidden).not.toHaveTextContent("Actual");
 });
+
+test("renders visible case output and hides hidden case output", () => {
+  render(
+    <ResultsPanel
+      status="failed"
+      summary={{ total: 2, passed: 1, failed: 1, duration_ms: 3 }}
+      cases={[
+        {
+          name: "visible",
+          visible: true,
+          passed: false,
+          duration_ms: 1,
+          expected: 3,
+          actual: 2,
+          error_type: null,
+          error_message: null,
+          traceback: null,
+          stdout: "debug 1 2\n",
+          stderr: "",
+        },
+        {
+          name: "hidden",
+          visible: false,
+          passed: false,
+          duration_ms: 1,
+          expected: null,
+          actual: null,
+          error_type: null,
+          error_message: null,
+          traceback: null,
+          stdout: "",
+          stderr: "",
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByTestId("case-stdout-visible")).toHaveTextContent("debug 1 2");
+  expect(screen.queryByTestId("case-stdout-hidden")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("case-stderr-visible")).not.toBeInTheDocument();
+});
+
+test("renders run-level program output", () => {
+  render(
+    <ResultsPanel
+      status="passed"
+      summary={{ total: 0, passed: 0, failed: 0, duration_ms: 1 }}
+      cases={[]}
+      stdout="booting"
+      stderr="warning line"
+    />,
+  );
+  const output = screen.getByTestId("run-output");
+  expect(output).toHaveTextContent("booting");
+  expect(output).toHaveTextContent("warning line");
+});

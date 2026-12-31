@@ -16,6 +16,7 @@ from app.core.streaks import active_dates, current_streak, longest_streak
 from app.core.xp import level_info, xp_for_hint_level
 from app.db.models import (
     Attempt,
+    CodeDraft,
     ConceptReview,
     HintReveal,
     Mistake,
@@ -347,6 +348,24 @@ class ProgressService:
                 ),
                 last_code=last_code,
             )
+
+    async def save_code_draft(self, slug: str, code: str) -> None:
+        self.content.question(slug)
+        async with self.session_factory() as session:
+            draft = await session.get(CodeDraft, slug)
+            now = datetime.now(UTC)
+            if draft is None:
+                session.add(CodeDraft(question_slug=slug, code=code, updated_at=now))
+            else:
+                draft.code = code
+                draft.updated_at = now
+            await session.commit()
+
+    async def code_draft(self, slug: str) -> str | None:
+        self.content.question(slug)
+        async with self.session_factory() as session:
+            draft = await session.get(CodeDraft, slug)
+            return draft.code if draft is not None else None
 
     async def add_manual_mistake(
         self, slug: str, attempt_id: int, mistake_type: str, note: str | None

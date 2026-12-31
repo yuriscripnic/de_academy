@@ -181,3 +181,44 @@ test("sql question renders tables in results", async () => {
   expect(screen.getByText("b")).toBeInTheDocument();
   expect(screen.getByText("c")).toBeInTheDocument();
 });
+
+test("restores an auto-saved draft before the last attempt", async () => {
+  vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/meta") {
+      return { app_version: "0.1.0", tutor_enabled: false, tutor_provider: "none", tutor_model: "test" };
+    }
+    if (path === "/api/questions/sum-two") {
+      return detail({
+        draft_code: "def add(a, b):\n    return 42\n",
+        last_code: "def add(a, b):\n    return 1\n",
+      });
+    }
+    throw new Error(`unexpected path ${path}`);
+  });
+  renderQuestion("sum-two");
+
+  expect(await screen.findByTestId("code-editor-value")).toHaveTextContent(
+    "return 42",
+  );
+  expect(screen.getByTestId("restore-notice")).toHaveTextContent(/auto-saved code/i);
+});
+
+test("back button returns to the track when there is no history", async () => {
+  vi.spyOn(api, "apiGet").mockImplementation(async (path: string) => {
+    if (path === "/api/meta") {
+      return { app_version: "0.1.0", tutor_enabled: false, tutor_provider: "none", tutor_model: "test" };
+    }
+    if (path === "/api/questions/sum-two") return detail();
+    throw new Error(`unexpected path ${path}`);
+  });
+  renderWithQuery(
+    <Routes>
+      <Route path="/questions/:slug" element={<Question />} />
+      <Route path="/tracks/:track" element={<div>Track page</div>} />
+    </Routes>,
+    "/questions/sum-two",
+  );
+
+  fireEvent.click(await screen.findByTestId("back-button"));
+  expect(await screen.findByText("Track page")).toBeInTheDocument();
+});

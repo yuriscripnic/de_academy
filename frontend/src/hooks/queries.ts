@@ -85,6 +85,13 @@ export function useRunQuestion(slug: string) {
   });
 }
 
+export function useSaveQuestionCode(slug: string) {
+  return useMutation({
+    mutationFn: (code: string) =>
+      api.apiPut<void>(`/api/questions/${slug}/code`, { code }),
+  });
+}
+
 export function useRevealHint(slug: string) {
   const queryClient = useQueryClient();
   return useMutation({

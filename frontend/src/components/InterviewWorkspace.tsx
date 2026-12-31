@@ -138,6 +138,8 @@ export function InterviewWorkspace({ sessionId }: { sessionId: number }) {
       summary={result.summary}
       mistakeType={result.mistake_type}
       error={result.error}
+      stdout={result.stdout}
+      stderr={result.stderr}
       renderTables={language === "sql"}
     />
   ) : null;

@@ -15,8 +15,11 @@ test("renders all toolbar controls with accessible labels in order", () => {
   }
   const buttons = screen.getAllByRole("button");
   expect(buttons).toHaveLength(TOOLBAR_CONTROLS.length);
-  expect(buttons[0]).toHaveAttribute("data-testid", "toolbar-indent");
-  expect(buttons[0]).toHaveTextContent("Tab");
+  expect(buttons[0]).toHaveAttribute("data-testid", "toolbar-left");
+  expect(buttons[0]).toHaveTextContent("←");
+  expect(buttons[1]).toHaveAttribute("data-testid", "toolbar-up");
+  expect(buttons[2]).toHaveAttribute("data-testid", "toolbar-down");
+  expect(buttons[3]).toHaveAttribute("data-testid", "toolbar-right");
 });
 
 test("clicking each control calls onCommand with its id", () => {

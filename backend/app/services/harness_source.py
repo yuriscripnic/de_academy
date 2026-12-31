@@ -1,8 +1,10 @@
 """Harness source executed inside the isolated subprocess."""
 
 HARNESS_SOURCE = r'''
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import os
 import sys
@@ -12,6 +14,34 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "results.jsonl")
 MAX_TRACEBACK_CHARS = 8000
+MAX_OUTPUT_CHARS = 8000
+
+
+class CappedBuffer(io.StringIO):
+    def __init__(self, limit=MAX_OUTPUT_CHARS):
+        super().__init__()
+        self.limit = limit
+        self.truncated = False
+
+    def write(self, text):
+        if not text:
+            return 0
+        current = self.tell()
+        if current >= self.limit:
+            self.truncated = True
+            return len(text)
+        remaining = self.limit - current
+        if len(text) > remaining:
+            self.truncated = True
+            text = text[:remaining]
+        return super().write(text)
+
+
+def finalize_output(buffer):
+    text = buffer.getvalue()
+    if buffer.truncated:
+        text += "\n... (output truncated)"
+    return text
 
 
 def format_traceback(exc, extra_files=()):
@@ -98,16 +128,21 @@ def run_call_case(case, function):
         "visible": case["visible"],
         "passed": False,
     }
-    try:
-        result = function(*args)
-        payload["passed"] = check(case, result, args)
-        payload["actual"] = result
-        payload["expected"] = case["expected"]
-    except BaseException as exc:
-        payload["error_type"] = type(exc).__name__
-        payload["error_message"] = str(exc)[:2000]
-        payload["traceback"] = format_traceback(exc)
-        payload["expected"] = case["expected"]
+    stdout = CappedBuffer()
+    stderr = CappedBuffer()
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = function(*args)
+            payload["passed"] = check(case, result, args)
+            payload["actual"] = result
+            payload["expected"] = case["expected"]
+        except BaseException as exc:
+            payload["error_type"] = type(exc).__name__
+            payload["error_message"] = str(exc)[:2000]
+            payload["traceback"] = format_traceback(exc)
+            payload["expected"] = case["expected"]
+    payload["stdout"] = finalize_output(stdout)
+    payload["stderr"] = finalize_output(stderr)
     payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
     return payload
 
@@ -121,23 +156,28 @@ def run_ops_case(module, case):
         "passed": False,
     }
     results = []
-    try:
-        ops = copy.deepcopy(case["ops"])
-        cls = getattr(module, case["class_name"])
-        instance = cls(*ops[0][1:])
-        results.append(None)
-        for op in ops[1:]:
-            method = getattr(instance, op[0])
-            results.append(method(*op[1:]))
-        payload["actual"] = results
-        payload["expected"] = case["expected"]
-        payload["passed"] = results == case["expected"]
-    except BaseException as exc:
-        payload["actual"] = results
-        payload["expected"] = case["expected"]
-        payload["error_type"] = type(exc).__name__
-        payload["error_message"] = str(exc)[:2000]
-        payload["traceback"] = format_traceback(exc)
+    stdout = CappedBuffer()
+    stderr = CappedBuffer()
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            ops = copy.deepcopy(case["ops"])
+            cls = getattr(module, case["class_name"])
+            instance = cls(*ops[0][1:])
+            results.append(None)
+            for op in ops[1:]:
+                method = getattr(instance, op[0])
+                results.append(method(*op[1:]))
+            payload["actual"] = results
+            payload["expected"] = case["expected"]
+            payload["passed"] = results == case["expected"]
+        except BaseException as exc:
+            payload["actual"] = results
+            payload["expected"] = case["expected"]
+            payload["error_type"] = type(exc).__name__
+            payload["error_message"] = str(exc)[:2000]
+            payload["traceback"] = format_traceback(exc)
+    payload["stdout"] = finalize_output(stdout)
+    payload["stderr"] = finalize_output(stderr)
     payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
     return payload
 
@@ -151,19 +191,24 @@ def run_script_case(module, case):
         "passed": False,
     }
     script_file = case["script_file"]
-    try:
-        with open(os.path.join(HERE, script_file), encoding="utf-8") as handle:
-            source = handle.read()
-        scope = {"solution": module, "__name__": "__main__"}
-        exec(compile(source, script_file, "exec"), scope)
-        payload["passed"] = True
-    except AssertionError as exc:
-        payload["error_message"] = str(exc)[:2000] or "AssertionError"
-        payload["traceback"] = format_traceback(exc, (script_file,))
-    except BaseException as exc:
-        payload["error_type"] = type(exc).__name__
-        payload["error_message"] = str(exc)[:2000]
-        payload["traceback"] = format_traceback(exc, (script_file,))
+    stdout = CappedBuffer()
+    stderr = CappedBuffer()
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            with open(os.path.join(HERE, script_file), encoding="utf-8") as handle:
+                source = handle.read()
+            scope = {"solution": module, "__name__": "__main__"}
+            exec(compile(source, script_file, "exec"), scope)
+            payload["passed"] = True
+        except AssertionError as exc:
+            payload["error_message"] = str(exc)[:2000] or "AssertionError"
+            payload["traceback"] = format_traceback(exc, (script_file,))
+        except BaseException as exc:
+            payload["error_type"] = type(exc).__name__
+            payload["error_message"] = str(exc)[:2000]
+            payload["traceback"] = format_traceback(exc, (script_file,))
+    payload["stdout"] = finalize_output(stdout)
+    payload["stderr"] = finalize_output(stderr)
     payload["duration_ms"] = int((time.perf_counter() - started) * 1000)
     return payload
 
@@ -171,7 +216,20 @@ def run_script_case(module, case):
 def main():
     with open(os.path.join(HERE, "cases.json"), encoding="utf-8") as handle:
         cases = json.load(handle)
-    module = load_solution()
+    stdout = CappedBuffer()
+    stderr = CappedBuffer()
+    try:
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            module = load_solution()
+    finally:
+        emit(
+            {
+                "output": {
+                    "stdout": finalize_output(stdout),
+                    "stderr": finalize_output(stderr),
+                }
+            }
+        )
     function_name = next(
         (
             case.get("function_name")

@@ -10,6 +10,8 @@ interface ResultsPanelProps {
   onDebrief?: () => void;
   error?: RunError | null;
   renderTables?: boolean;
+  stdout?: string;
+  stderr?: string;
 }
 
 function isTableValue(value: unknown): value is unknown[][] {
@@ -67,6 +69,8 @@ export function ResultsPanel({
   onDebrief,
   error,
   renderTables = false,
+  stdout,
+  stderr,
 }: ResultsPanelProps) {
   return (
     <section className="min-w-0 space-y-3 rounded-xl border border-white/10 bg-panel p-4">
@@ -102,6 +106,26 @@ export function ResultsPanel({
         >
           Debrief with mentor
         </button>
+      ) : null}
+      {stdout || stderr ? (
+        <div
+          data-testid="run-output"
+          className="space-y-1 rounded-lg border border-white/10 bg-ink px-3 py-2 text-xs"
+        >
+          <p className="text-[10px] uppercase tracking-wide text-muted">
+            Program output
+          </p>
+          {stdout ? (
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-parchment">
+              {stdout}
+            </pre>
+          ) : null}
+          {stderr ? (
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-rose/80">
+              {stderr}
+            </pre>
+          ) : null}
+        </div>
       ) : null}
       <ul className="space-y-2">
         {cases.map((testCase) => (
@@ -163,6 +187,26 @@ export function ResultsPanel({
                   >
                     {testCase.traceback}
                   </pre>
+                ) : null}
+                {testCase.stdout ? (
+                  <div data-testid={`case-stdout-${testCase.name}`}>
+                    <p className="text-[10px] uppercase tracking-wide text-muted">
+                      Output
+                    </p>
+                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-parchment">
+                      {testCase.stdout}
+                    </pre>
+                  </div>
+                ) : null}
+                {testCase.stderr ? (
+                  <div data-testid={`case-stderr-${testCase.name}`}>
+                    <p className="text-[10px] uppercase tracking-wide text-muted">
+                      stderr
+                    </p>
+                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-rose/80">
+                      {testCase.stderr}
+                    </pre>
+                  </div>
                 ) : null}
               </div>
             ) : (

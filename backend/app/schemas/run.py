@@ -57,7 +57,12 @@ class QuestionDetailOut(BaseModel):
     progress: ProgressOut
     approach_available: bool
     last_code: str | None
+    draft_code: str | None = None
     concept_review: ConceptReviewOut | None
+
+
+class CodeDraftRequest(BaseModel):
+    code: str
 
 
 class RunRequest(BaseModel):
@@ -75,6 +80,8 @@ class CaseOut(BaseModel):
     expected: Any | None = None
     actual: Any | None = None
     traceback: str | None = None
+    stdout: str = ""
+    stderr: str = ""
 
 
 class RunSummaryOut(BaseModel):
@@ -100,6 +107,8 @@ class RunResponse(BaseModel):
     profile: ProfileOut
     progress: ProgressOut
     error: RunErrorOut | None = None
+    stdout: str = ""
+    stderr: str = ""
 
 
 class MistakeRequest(BaseModel):

@@ -40,6 +40,19 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
 - Runners: `PythonRunner` (cases/ops/script), `SqlRunner` (DuckDB),
   `PySparkRunner` (one local SparkSession per submission). Grading dispatches
   by `meta.engine`; `redact_for_client` strips hidden expected/actual/errors.
+  The Python harness redirects stdout/stderr into 8 KB capped buffers for
+  top-level module load (`output` JSONL record) and each case; `CaseResult`,
+  `CaseOut`, and `RunResponse` carry `stdout`/`stderr`, hidden case output is
+  redacted, and `ResultsPanel` renders run-level (`run-output`) and per-case
+  (`case-stdout-*`, `case-stderr-*`) output. `parse_results_jsonl` returns
+  `(results, fatal, output)`.
+- Code drafts: `CodeDraft` (`code_drafts` table) + `ProgressService.save_code_draft`/
+  `code_draft`; `QuestionDetailOut.draft_code`; `PUT /api/questions/{slug}/code`
+  (204; 404/409 for non-coding/413 oversized). Frontend `hooks/usePeriodicSave.ts`
+  saves changed code every 5 s from `Question.tsx`; `Question.tsx` restores
+  draft → last attempt → starter and has a `← Back` button (`location.key !==
+  "default"` → `navigate(-1)`, else `/tracks/${track}`). Draft saves never
+  create `Attempt`/progress/XP rows.
 - LeetCode Bank: `services/html_markdown.py` (allowlist HTML→Markdown),
   `services/leetcode_fetch.py` (GraphQL client + retries + sanitized errors),
   `services/leetcode_bank.py` (filters/upsert), `services/leetcode_sync.py`
@@ -61,8 +74,10 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
 - Spark `meta.parameters` lists args after implicit `spark`. Python script mode
   may omit `function_name`; cases/operations require it.
 - Hidden case details never leave the server (API, tutor prompts, interview
-  prompts). Conceptual answer appears only after reveal; approach only after
-  pass or hint 5.
+  prompts), including hidden case `stdout`/`stderr`. Conceptual answer appears
+  only after reveal; approach only after pass or hint 5. Code draft saves never
+  record attempts, streaks, or XP. The mobile code toolbar's first four buttons
+  are ←, ↑, ↓, → in that order.
 - Interview `finish` returns JSON `InterviewReportOut` (not SSE); interview
   start stores actual question track/difficulty.
 - `App.tsx` has routes only; QueryClientProvider/BrowserRouter live in

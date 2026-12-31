@@ -68,7 +68,7 @@ class SqlRunner:
                 limits=SQL_LIMITS,
                 temp_prefix="de-sql-",
             )
-            results, fatal = parse_results_jsonl(
+            results, fatal, output = parse_results_jsonl(
                 outcome.files.get("results.jsonl", "")
             )
             status = case_status(
@@ -78,7 +78,7 @@ class SqlRunner:
                 status=status,
                 cases=results,
                 duration_ms=int((time.perf_counter() - started) * 1000),
-                stdout=outcome.stdout,
-                stderr=outcome.stderr,
+                stdout=output.get("stdout", outcome.stdout) if output else outcome.stdout,
+                stderr=output.get("stderr", outcome.stderr) if output else outcome.stderr,
                 fatal=fatal,
             )

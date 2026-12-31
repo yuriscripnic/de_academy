@@ -40,6 +40,10 @@ export interface ToolbarControl {
 }
 
 export const TOOLBAR_CONTROLS: ReadonlyArray<ToolbarControl> = [
+  { id: "left", label: "←", ariaLabel: "Move cursor left", primary: true },
+  { id: "up", label: "↑", ariaLabel: "Move cursor up", primary: true },
+  { id: "down", label: "↓", ariaLabel: "Move cursor down", primary: true },
+  { id: "right", label: "→", ariaLabel: "Move cursor right", primary: true },
   { id: "indent", label: "Tab", ariaLabel: "Indent line or selection", primary: true },
   { id: "paren", label: "(", ariaLabel: "Insert parentheses pair", primary: true },
   { id: "closeParen", label: ")", ariaLabel: "Insert closing parenthesis", primary: true },
@@ -47,8 +51,6 @@ export const TOOLBAR_CONTROLS: ReadonlyArray<ToolbarControl> = [
   { id: "closeBracket", label: "]", ariaLabel: "Insert closing bracket", primary: true },
   { id: "colon", label: ":", ariaLabel: "Insert colon", primary: true },
   { id: "underscore", label: "_", ariaLabel: "Insert underscore", primary: true },
-  { id: "left", label: "←", ariaLabel: "Move cursor left", primary: true },
-  { id: "right", label: "→", ariaLabel: "Move cursor right", primary: true },
   { id: "undo", label: "Undo", ariaLabel: "Undo", primary: true },
   { id: "outdent", label: "⇧Tab", ariaLabel: "Outdent line or selection", primary: false },
   { id: "brace", label: "{", ariaLabel: "Insert braces pair", primary: false },
@@ -58,8 +60,6 @@ export const TOOLBAR_CONTROLS: ReadonlyArray<ToolbarControl> = [
   { id: "equals", label: "=", ariaLabel: "Insert equals", primary: false },
   { id: "equalsEquals", label: "==", ariaLabel: "Insert equality operator", primary: false },
   { id: "arrow", label: "->", ariaLabel: "Insert arrow", primary: false },
-  { id: "up", label: "↑", ariaLabel: "Move cursor up", primary: false },
-  { id: "down", label: "↓", ariaLabel: "Move cursor down", primary: false },
   { id: "redo", label: "Redo", ariaLabel: "Redo", primary: false },
 ];
 

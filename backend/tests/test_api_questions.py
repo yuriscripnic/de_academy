@@ -245,3 +245,63 @@ async def test_mistake_classification_records_attempt_and_hidden_fields_absent(c
         rows = (await session.execute(select(Mistake))).scalars().all()
     assert len(rows) == 1
     assert rows[0].source == "manual"
+
+
+async def test_code_draft_round_trip_without_recording_attempts(client, app):
+    response = await client.put(
+        "/api/questions/sum-two/code",
+        json={"code": "def add(a, b):\n    return 0\n"},
+    )
+    assert response.status_code == 204
+    detail = (await client.get("/api/questions/sum-two")).json()
+    assert detail["draft_code"] == "def add(a, b):\n    return 0\n"
+    assert detail["last_code"] is None
+
+    assert (
+        await client.put("/api/questions/sum-two/code", json={"code": "updated"})
+    ).status_code == 204
+    assert (await client.get("/api/questions/sum-two")).json()["draft_code"] == "updated"
+
+    assert (
+        await client.put("/api/questions/nope/code", json={"code": "x"})
+    ).status_code == 404
+    assert (
+        await client.put("/api/questions/idempotency/code", json={"code": "x"})
+    ).status_code == 409
+    assert (
+        await client.put(
+            "/api/questions/sum-two/code", json={"code": "x" * 70000}
+        )
+    ).status_code == 413
+
+    async with app.state.session_factory() as session:
+        attempts = (
+            await session.execute(select(func.count()).select_from(Attempt))
+        ).scalar_one()
+        xp_events = (
+            await session.execute(select(func.count()).select_from(XpEvent))
+        ).scalar_one()
+    assert attempts == 0
+    assert xp_events == 0
+
+
+async def test_visible_case_output_is_returned_and_hidden_output_redacted(client):
+    code = (
+        "print('loading')\n\n"
+        "def add(a, b):\n"
+        "    print('debug', a, b)\n"
+        "    return 99\n"
+    )
+    body = (
+        await client.post(
+            "/api/questions/sum-two/run", json={"code": code, "mode": "submit"}
+        )
+    ).json()
+    assert body["stdout"].strip() == "loading"
+    visible = [case for case in body["cases"] if case["visible"]]
+    hidden = [case for case in body["cases"] if not case["visible"]]
+    assert visible and all("debug" in case["stdout"] for case in visible)
+    assert hidden and all(
+        case["stdout"] == "" and case["stderr"] == "" for case in hidden
+    )
+    assert "debug" not in str(hidden)

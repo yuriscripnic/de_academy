@@ -119,3 +119,46 @@ async def test_run_isolated_passes_env_extra_and_custom_limits():
     )
     assert outcome.returncode == 0
     assert outcome.stdout.strip() == "bar"
+
+
+async def test_python_harness_captures_print_output_per_case_and_caps():
+    runner = PythonRunner()
+    code = (
+        "def add(a, b):\n"
+        "    print('debug', a, b)\n"
+        "    return a + b\n"
+    )
+    result = await runner.run(
+        code,
+        [CaseSpec(name="ok", args=[1, 2], expected=3, visible=True, function_name="add")],
+    )
+    assert result.status == "passed"
+    assert result.cases[0].stdout.strip() == "debug 1 2"
+    assert result.cases[0].stderr == ""
+
+    flood = "def add(a, b):\n    print('y' * 100_000)\n    return a + b\n"
+    result = await runner.run(
+        flood,
+        [CaseSpec(name="ok", args=[1, 2], expected=3, visible=True, function_name="add")],
+    )
+    assert result.cases[0].stdout.startswith("y" * 10)
+    assert "output truncated" in result.cases[0].stdout
+    assert len(result.cases[0].stdout) <= 8100
+
+
+async def test_python_harness_captures_top_level_and_script_output():
+    runner = PythonRunner()
+    result = await runner.run(
+        "print('boot')\nVALUE = 4\n",
+        [
+            ScriptCaseSpec(
+                name="visible",
+                script_file="visible_test.py",
+                script_source="print('script')\nassert solution.VALUE == 4\n",
+                visible=True,
+            )
+        ],
+    )
+    assert result.status == "passed"
+    assert result.stdout.strip() == "boot"
+    assert result.cases[0].stdout.strip() == "script"
