@@ -305,3 +305,21 @@ async def test_visible_case_output_is_returned_and_hidden_output_redacted(client
         case["stdout"] == "" and case["stderr"] == "" for case in hidden
     )
     assert "debug" not in str(hidden)
+
+
+async def test_run_clears_code_draft(client, app):
+    assert (
+        await client.put(
+            "/api/questions/sum-two/code", json={"code": "draft code"}
+        )
+    ).status_code == 204
+    ran_code = "def add(a, b):\n    return a + b\n"
+    assert (
+        await client.post(
+            "/api/questions/sum-two/run",
+            json={"code": ran_code, "mode": "run"},
+        )
+    ).status_code == 200
+    detail = (await client.get("/api/questions/sum-two")).json()
+    assert detail["draft_code"] is None
+    assert detail["last_code"] == ran_code

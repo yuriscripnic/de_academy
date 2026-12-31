@@ -298,6 +298,9 @@ class ProgressService:
                         created_at=now,
                     )
                 )
+            draft = await session.get(CodeDraft, slug)
+            if draft is not None:
+                await session.delete(draft)
             await session.commit()
             attempt_id = attempt.id
         profile = await self.profile()

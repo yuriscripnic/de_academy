@@ -52,7 +52,8 @@ Plans: `docs/superpowers/plans/2026-12-28-de-academy-foundation.md` (done),
   saves changed code every 5 s from `Question.tsx`; `Question.tsx` restores
   draft → last attempt → starter and has a `← Back` button (`location.key !==
   "default"` → `navigate(-1)`, else `/tracks/${track}`). Draft saves never
-  create `Attempt`/progress/XP rows.
+  create `Attempt`/progress/XP rows, and recording a run/submit deletes the
+  draft so the latest executed code wins.
 - LeetCode Bank: `services/html_markdown.py` (allowlist HTML→Markdown),
   `services/leetcode_fetch.py` (GraphQL client + retries + sanitized errors),
   `services/leetcode_bank.py` (filters/upsert), `services/leetcode_sync.py`

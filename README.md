@@ -142,7 +142,8 @@ stdout/stderr into 8 KB capped buffers for top-level module code and each case
 - Approach notes unlock after a passing submit or hint level 5.
 - Code auto-save (`PUT /api/questions/{slug}/code`) writes only `code_drafts`
   and never records an attempt, XP, streak, or mastery change. Reopening a
-  coding question restores the draft first, then the last attempt code.
+  coding question restores the draft first, then the last attempt code;
+  recording a run/submit clears the draft so the latest executed code wins.
 
 ## Local-only safety
 
